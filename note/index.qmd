@@ -9,3 +9,7 @@ page-layout: full
 toc: false
 body-classes: page-blog
 ---
+
+::: {.page-lede}
+Short thoughts and notes.
+:::

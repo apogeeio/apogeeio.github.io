@@ -25,6 +25,10 @@
     var currentPrefix = isZh ? 'zh/' : '';
     var counterpartPrefix = isZh ? '' : 'zh/';
 
+    document.querySelectorAll('.navbar-brand').forEach(function (brandLink) {
+      brandLink.href = new URL(currentPrefix + 'index.html', siteRoot);
+    });
+
     // Left navbar links: strictly 3 language-specific links
     var leftLinks = document.querySelectorAll('.navbar-nav.me-auto .nav-link');
     if (leftLinks.length >= 3) {
@@ -62,33 +66,31 @@
       });
     }
 
+    var fallbackPage = canonicalSection ? canonicalSection + '/index.html' : 'index.html';
+    var fallbackUrl = new URL(counterpartPrefix + fallbackPage, siteRoot);
+    var slug = segments[isZhPath ? 2 : 1];
+    var isDetailSlug = Boolean(canonicalSection && slug && slug !== 'index.html');
+    var counterpartUrl = isDetailSlug
+      ? new URL(counterpartPrefix + canonicalSection + '/' + slug + '/index.html', siteRoot)
+      : fallbackUrl;
+    var initialCounterpartUrl = (isDetailSlug && knownBilingualPaths.has(canonicalSection + '/' + slug))
+      ? counterpartUrl
+      : fallbackUrl;
+
+    var langSwitchAnchors = [];
     var langLink = document.querySelector('.navbar-nav.ms-auto .nav-link');
     if (langLink) {
-      var fallbackPage = canonicalSection ? canonicalSection + '/index.html' : 'index.html';
-      var fallbackUrl = new URL(counterpartPrefix + fallbackPage, siteRoot);
       var langLabel = isZh ? 'EN' : '中文';
       var langTitle = isZh ? 'Switch to English' : '切换到中文';
       var langSpan = langLink.querySelector('.menu-text') || langLink;
       langSpan.textContent = langLabel;
-      langLink.href = fallbackUrl;
+      langLink.href = initialCounterpartUrl;
       langLink.setAttribute('aria-label', langTitle);
       langLink.title = langTitle;
       langLink.lang = isZh ? 'en' : 'zh';
       langLink.classList.remove('active');
       langLink.removeAttribute('aria-current');
-
-      var slug = segments[isZhPath ? 2 : 1];
-      if (canonicalSection && slug && slug !== 'index.html') {
-        var counterpartUrl = new URL(counterpartPrefix + canonicalSection + '/' + slug + '/index.html', siteRoot);
-        if (knownBilingualPaths.has(canonicalSection + '/' + slug)) {
-          langLink.href = counterpartUrl;
-        }
-        fetch(counterpartUrl, { method: 'HEAD' }).then(function (response) {
-          langLink.href = response.ok && !response.redirected ? counterpartUrl : fallbackUrl;
-        }).catch(function () {
-          // Keep the initial destination when the network is unavailable.
-        });
-      }
+      langSwitchAnchors.push(langLink);
     }
 
     var article = document.querySelector('main#quarto-document-content');
@@ -110,24 +112,104 @@
       colorSwitch.title = '切换深色模式';
     }
 
-    // Article pageview counter (Busuanzi)
+    // Article header eyebrow (breadcrumb + segmented EN | 中文 pill) & Busuanzi view counter
     var isArticlePage = !document.body.classList.contains('page-home') && !document.body.classList.contains('page-blog');
-    if (isArticlePage && !document.getElementById('busuanzi_container_page_pv')) {
-      var titleHeader = document.getElementById('title-block-header');
-      if (titleHeader) {
-        var readingRow = document.createElement('div');
-        readingRow.className = 'article-reading-row';
+    var titleHeader = document.getElementById('title-block-header');
+    if (isArticlePage && titleHeader) {
+      if (canonicalSection && !titleHeader.querySelector('.article-eyebrow')) {
+        var eyebrow = document.createElement('div');
+        eyebrow.className = 'article-eyebrow';
+
+        var breadcrumb = document.createElement('nav');
+        breadcrumb.className = 'article-breadcrumb';
+        breadcrumb.setAttribute('aria-label', isZh ? '面包屑导航' : 'Breadcrumb');
+
+        var sectionAnchor = document.createElement('a');
+        sectionAnchor.href = new URL(currentPrefix + canonicalSection + '/index.html', siteRoot);
+        sectionAnchor.textContent = canonicalSection === 'blog' ? (isZh ? '博客' : 'Blog') : (isZh ? '随笔' : 'Note');
+
+        var sep = document.createElement('span');
+        sep.className = 'crumb-sep';
+        sep.setAttribute('aria-hidden', 'true');
+        sep.textContent = '›';
+
+        var currentSpan = document.createElement('span');
+        currentSpan.className = 'crumb-current';
+        var h1El = titleHeader.querySelector('h1.title');
+        currentSpan.textContent = h1El ? h1El.textContent.trim() : document.title;
+
+        breadcrumb.appendChild(sectionAnchor);
+        breadcrumb.appendChild(sep);
+        breadcrumb.appendChild(currentSpan);
+
+        var langGroup = document.createElement('div');
+        langGroup.className = 'article-lang-switch';
+        langGroup.setAttribute('role', 'group');
+        langGroup.setAttribute('aria-label', isZh ? '语言切换' : 'Language');
+
+        var enEl;
+        var zhEl;
+        if (!isZh) {
+          enEl = document.createElement('span');
+          enEl.className = 'lang-seg active';
+          enEl.setAttribute('aria-current', 'true');
+          enEl.textContent = 'EN';
+
+          zhEl = document.createElement('a');
+          zhEl.className = 'lang-seg';
+          zhEl.href = initialCounterpartUrl;
+          zhEl.lang = 'zh';
+          zhEl.textContent = '中文';
+          langSwitchAnchors.push(zhEl);
+        } else {
+          enEl = document.createElement('a');
+          enEl.className = 'lang-seg';
+          enEl.href = initialCounterpartUrl;
+          enEl.lang = 'en';
+          enEl.textContent = 'EN';
+          langSwitchAnchors.push(enEl);
+
+          zhEl = document.createElement('span');
+          zhEl.className = 'lang-seg active';
+          zhEl.setAttribute('aria-current', 'true');
+          zhEl.textContent = '中文';
+        }
+
+        langGroup.appendChild(enEl);
+        langGroup.appendChild(zhEl);
+
+        eyebrow.appendChild(breadcrumb);
+        eyebrow.appendChild(langGroup);
+        titleHeader.insertBefore(eyebrow, titleHeader.firstChild);
+      }
+
+      if (!document.getElementById('busuanzi_container_page_pv')) {
         var readingLabel = isZh ? '阅读' : 'Views';
-        readingRow.innerHTML =
+        var counterHtml =
           '<span class="reading article-reading-count" id="busuanzi_container_page_pv" style="display:none">' +
           '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">' +
           '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>' +
           readingLabel + ' <span id="busuanzi_value_page_pv"></span></span>';
-        titleHeader.appendChild(readingRow);
+        var titleMeta = titleHeader.querySelector('.quarto-title-meta');
+        var readingContainer = document.createElement('div');
+        readingContainer.className = titleMeta ? 'article-reading-meta' : 'article-reading-row';
+        readingContainer.innerHTML = counterHtml;
+        (titleMeta || titleHeader).appendChild(readingContainer);
       }
     }
 
-    // Sticky left-aligned stacked footer + site-wide visitor counters
+    if (isDetailSlug && langSwitchAnchors.length > 0) {
+      fetch(counterpartUrl, { method: 'HEAD' }).then(function (response) {
+        var target = response.ok && !response.redirected ? counterpartUrl : fallbackUrl;
+        langSwitchAnchors.forEach(function (anchor) {
+          anchor.href = target;
+        });
+      }).catch(function () {
+        // Keep the initial destination when the network is unavailable.
+      });
+    }
+
+    // Dark-band two-ended footer + site-wide visitor counters
     var navFooter = document.querySelector('.nav-footer');
     if (navFooter) {
       var copyText = isZh
@@ -137,14 +219,19 @@
       var uvLabel = isZh ? '访客数' : 'Visitors';
 
       navFooter.innerHTML =
-        '<div class="site-footer-stack">' +
-        '  <div class="site-footer-github">' +
-        '    <a href="https://github.com/apogeeio" target="_blank" rel="noopener">GITHUB</a>' +
+        '<div class="site-footer-band">' +
+        '  <div class="site-footer-left">' +
+        '    <div class="site-footer-brand">Apogee</div>' +
+        '    <div class="site-footer-links">' +
+        '      <a href="mailto:apogeeio42@gmail.com">apogeeio42@gmail.com</a>' +
+        '    </div>' +
         '  </div>' +
-        '  <p class="site-footer-copy">' + copyText + '</p>' +
-        '  <div class="traffic site-footer-traffic">' +
-        '    <span id="busuanzi_container_site_pv" style="display:none">' + pvLabel + ' <span id="busuanzi_value_site_pv"></span></span>' +
-        '    <span id="busuanzi_container_site_uv" style="display:none">' + uvLabel + ' <span id="busuanzi_value_site_uv"></span></span>' +
+        '  <div class="site-footer-right">' +
+        '    <div class="traffic site-footer-traffic">' +
+        '      <span id="busuanzi_container_site_pv" style="display:none">' + pvLabel + ' <span id="busuanzi_value_site_pv"></span></span>' +
+        '      <span id="busuanzi_container_site_uv" style="display:none">' + uvLabel + ' <span id="busuanzi_value_site_uv"></span></span>' +
+        '    </div>' +
+        '    <p class="site-footer-copy">' + copyText + '</p>' +
         '  </div>' +
         '</div>';
     }

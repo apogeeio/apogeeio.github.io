@@ -8,3 +8,7 @@ page-layout: full
 toc: false
 body-classes: page-blog
 ---
+
+::: {.page-lede}
+Long-form technical notes, experiments, and benchmarks.
+:::

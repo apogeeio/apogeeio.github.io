@@ -1,0 +1,9 @@
+---
+title: "{{TITLE}}"
+date: "{{DATE}}"
+description: "" # Paste verbatim opening 1-2 sentences for the Note listing excerpt; never AI-invented
+---
+
+<!-- Notes are short thoughts and jottings on any topic; TOC is disabled by default via _metadata.yml. -->
+
+Start writing directly here (once drafted, copy the opening 1–2 sentences verbatim into `description` above).

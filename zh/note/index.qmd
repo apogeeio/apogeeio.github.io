@@ -10,3 +10,7 @@ page-layout: full
 toc: false
 body-classes: page-blog
 ---
+
+::: {.page-lede}
+短篇想法与随记。
+:::

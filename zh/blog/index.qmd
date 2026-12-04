@@ -9,3 +9,7 @@ page-layout: full
 toc: false
 body-classes: page-blog
 ---
+
+::: {.page-lede}
+长篇技术笔记、实验记录与评测思考。
+:::

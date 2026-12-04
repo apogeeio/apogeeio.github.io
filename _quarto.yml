@@ -9,8 +9,11 @@ project:
     - "!exports/**"
     - "!docs/**"
     - "!tools/**"
+    - "!templates/**"
     - "!README.md"
     - "!PUBLISHING.md"
+    - "!DESIGN.md"
+    - "!AGENTS.md"
   resources:
     - "assets/**"
     - "blog/first-post/index.html"
@@ -23,6 +26,7 @@ project:
     - "!exports/**"
     - "!docs/**"
     - "!scripts/**"
+    - "!templates/**"
 
 website:
   title: "Apogee"
@@ -31,9 +35,10 @@ website:
   search: false
   description: "Apogee — 轨道上距离地球最远的点。创造远行之物。"
   navbar:
-    title: false
+    title: "Apogee"
+    logo: assets/favicon.svg
     background: light
-    foreground: "#7a8288"
+    foreground: "#5f6368"
     border: true
     left:
       - text: "Home"
@@ -67,4 +72,7 @@ format:
     html-math-method: katex
     include-in-header:
       - text: |
-          <script src="/assets/site-chrome.js?v=7" defer blocking="render"></script>
+          <link rel="preconnect" href="https://fonts.googleapis.com">
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400..700;1,400&display=swap">
+          <script src="/assets/site-chrome.js?v=11" defer blocking="render"></script>

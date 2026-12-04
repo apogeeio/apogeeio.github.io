@@ -1,0 +1,42 @@
+---
+title: "{{TITLE}}"
+date: "{{DATE}}"
+# image: assets/cover.png  # Uncomment and set cover image path (ideally matches first figure)
+# description: ""  # Paste verbatim opening sentences from the article body; never AI-invented
+---
+
+> Optional opening note or motivation (renders with a soft mint left accent rule).
+
+<!-- Optional TL;DR callout; remove if not needed
+::: {.tldr}
+**TL;DR**
+
+Summarize the main takeaway in one or two sentences.
+:::
+-->
+
+<!-- Convention: all articles share global sans-serif styles; never import article.css or wrap in <div class="post-body">. -->
+Start your opening paragraph directly here. Citation example: **Method Name**[^ref1].
+
+## First Section
+
+Write body copy in standard Markdown. Images automatically receive `Figure N.` numbering and lightbox zoom when written as:
+
+<!-- ![Descriptive figure caption.](assets/fig-example.png) -->
+
+| Variant | Metric A | Metric B |
+| --- | ---: | ---: |
+| Baseline | 58.3% | 68,342 |
+| Ours | 100.0% | 1,730 |
+
+## Equations and References
+
+Inline math $x_i + p_i$ and display equations:
+
+$$
+y = W x + b
+$$
+
+<!-- Do not add a manual "### References" heading; leave footnote definitions at the bottom for Quarto. -->
+
+[^ref1]: Reference citation or URL.
