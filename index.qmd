@@ -8,8 +8,6 @@ body-classes: page-home
 Apogee — the point in orbit farthest from Earth. Building things that reach further.
 
 ::: {.quick-links role="navigation" aria-label="Homepage links"}
-[Blog](blog/index.qmd){.quick-link-blog}
-[|]{.divider aria-hidden="true"}
 [GitHub](https://github.com/apogeeio){.quick-link-github}
 [|]{.divider aria-hidden="true"}
 [Zhihu](https://www.zhihu.com/people/4mnlmy-5){.quick-link-zhihu}

@@ -1,0 +1,11 @@
+---
+title: "Note"
+listing:
+  contents: "*/index.qmd"
+  sort: "date desc"
+  date-format: "YYYY-MM-DD"
+  template: ../templates/note-list.ejs
+page-layout: full
+toc: false
+body-classes: page-blog
+---

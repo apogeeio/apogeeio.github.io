@@ -4,6 +4,7 @@ project:
   render:
     - "*.qmd"
     - "blog/**/*.qmd"
+    - "note/**/*.qmd"
     - "zh/**/*.qmd"
     - "!exports/**"
     - "!docs/**"
@@ -39,6 +40,8 @@ website:
         href: index.qmd
       - text: "Blog"
         href: blog/index.qmd
+      - text: "Note"
+        href: note/index.qmd
     right:
       - text: "中文"
         href: zh/index.qmd
@@ -64,4 +67,4 @@ format:
     html-math-method: katex
     include-in-header:
       - text: |
-          <script src="/assets/site-chrome.js?v=6" defer blocking="render"></script>
+          <script src="/assets/site-chrome.js?v=7" defer blocking="render"></script>
