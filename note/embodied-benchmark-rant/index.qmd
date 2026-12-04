@@ -4,7 +4,7 @@ author: "Apogee"
 date: "2026-11-30"
 lang: en
 toc: false
-description: "A rant on evaluation fairness in RUA embodied AI leaderboards: privileged depth info, experience and rollout leakage, and hidden budget and termination settings."
+description: "Lately I have been seeing a wave of RUA papers climbing leaderboards, and honestly, it is painful to watch. As an agent task requiring live interaction with an environment, embodied AI already has notoriously complex and hard-to-align experimental setups."
 ---
 
 Lately I have been seeing a wave of RUA papers climbing leaderboards, and honestly, it is painful to watch.

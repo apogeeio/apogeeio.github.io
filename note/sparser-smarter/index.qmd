@@ -4,7 +4,7 @@ author: "Apogee"
 date: "2026-12-04"
 lang: en
 toc: false
-description: "Starting from RUA's indirect input bottleneck in dynamic environments, reflecting on whether intelligence is fundamentally about sparsifying and compressing redundant information."
+description: "Let's start with RUA. At this point, it is fair to say that RUA-style methods have effectively saturated static tabletop benchmarks like RoboDojo. Let's clarify the context first: here we are evaluating purely from the standpoint of real-world deployment success rate."
 ---
 
 Let's start with RUA.

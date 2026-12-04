@@ -628,6 +628,10 @@ details > summary,
   font-size: 0.92rem;
   line-height: 1.6;
   color: var(--apogee-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 @media (max-width: 600px) {
