@@ -7,6 +7,7 @@
     'blog/blindtest',
     'blog/positional-encoding',
     'blog/seeing-or-knowing',
+    'blog/a-share-clustering',
     'note/sparser-smarter',
     'note/embodied-benchmark-rant',
     'note/low-hanging-fruit'
@@ -103,6 +104,12 @@
     if (article && article.querySelector('.pe-viz')) {
       import(new URL('pe-interactive.js', scriptUrl)).then(function (demos) {
         demos.mountDemos(article);
+      });
+    }
+
+    if (article && article.querySelector('.mx-viz')) {
+      import(new URL('metric-x-interactive.js?v=4', scriptUrl)).then(function (mx) {
+        mx.mountMetricX(article);
       });
     }
 

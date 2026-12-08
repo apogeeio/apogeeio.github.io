@@ -75,4 +75,4 @@ format:
           <link rel="preconnect" href="https://fonts.googleapis.com">
           <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
           <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400..700;1,400&display=swap">
-          <script src="/assets/site-chrome.js?v=11" defer blocking="render"></script>
+          <script src="/assets/site-chrome.js?v=15" defer blocking="render"></script>

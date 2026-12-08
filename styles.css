@@ -1350,11 +1350,11 @@ details > summary,
 }
 
 /* Article figures & automatic Figure N. numbering */
-body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-figure, .e1-figure *, .pe-viz *) {
+body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-figure, .e1-figure *, .pe-viz *, .mx-viz, .mx-viz *) {
   margin: 32px 0;
 }
 
-body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-figure, .pe-viz, .trace figure):has(> figcaption) {
+body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-figure, .pe-viz, .mx-viz, .trace figure, .mx-fallback-callout figure):has(> figcaption) {
   counter-increment: fig;
 }
 
@@ -1374,7 +1374,7 @@ body:not(.page-home):not(.page-blog) main.content figure.pe-viz > h4 {
   text-wrap: balance;
 }
 
-body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-figure, .e1-figure *, .pe-viz *) > figcaption {
+body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-figure, .e1-figure *, .pe-viz *, .mx-viz, .mx-viz *) > figcaption {
   margin: 10px 0 0;
   font-family: var(--reading-font);
   color: var(--ink-3);
@@ -1383,17 +1383,17 @@ body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-fi
   text-align: left;
 }
 
-body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-figure, .pe-viz, .trace figure) > figcaption::before {
+body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-figure, .pe-viz, .mx-viz, .trace figure, .mx-fallback-callout figure) > figcaption::before {
   content: "Figure " counter(fig) ". ";
   color: var(--ink);
   font-weight: 600;
 }
 
-html:lang(zh) body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-figure, .pe-viz, .trace figure) > figcaption::before {
+html:lang(zh) body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-figure, .pe-viz, .mx-viz, .trace figure, .mx-fallback-callout figure) > figcaption::before {
   content: "图 " counter(fig) "：";
 }
 
-body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-figure, .e1-figure *, .pe-viz, .pe-viz *) img {
+body:not(.page-home):not(.page-blog) main.content figure:not(.table-wrap, .e1-figure, .e1-figure *, .pe-viz, .pe-viz *, .mx-viz, .mx-viz *) img {
   display: block;
   height: auto;
   max-width: 100%;

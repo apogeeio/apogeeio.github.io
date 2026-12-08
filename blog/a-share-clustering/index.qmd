@@ -1,0 +1,170 @@
+---
+title: "A-Share Market Visualization"
+date: "2026-12-08"
+image: ../../zh/blog/a-share-clustering/assets/a_share_pool_a_x_price.png
+description: "Treating daily prices and fundamentals across the A-share market as a data mining task, we walk through universe cleaning, preprocessing, dimensionality reduction, and visualization to study stock-to-stock similarity and clustering structure."
+include-in-header:
+  - text: |
+      <link rel="stylesheet" href="/assets/metric-x-interactive.css?v=5">
+---
+
+::: {.tldr}
+**TL;DR**
+
+Treating daily prices and fundamentals across the A-share market as a data mining task, we walk through universe cleaning, preprocessing, dimensionality reduction, and visualization to study stock-to-stock similarity and clustering structure. Strictly just for fun—none of this is investment advice.
+:::
+
+## 1 Initial Exploration
+
+### Data Preparation
+
+We begin by pulling the full universe of active A-share equities: as of the market close on **2026-12-01**, there are **5,223** normally listed Shanghai and Shenzhen A-share stocks (`2,318` on SSE and `2,905` on SZSE, spanning `83` CSRC industries, excluding BSE).
+
+We select ten trading and fundamental metrics for an initial cross-sectional distribution audit before any filtering: total market capitalization, daily turnover, year-to-date return (YTD), trailing P/E (PE-TTM), price-to-book (PB-MRQ), trailing dividend yield (TTM), weighted ROE, deducted net-profit YoY growth, operating cash-flow to net-profit ratio, and debt-to-asset ratio.
+
+![Distributions of ten metrics for 5,223 Shanghai and Shenzhen A-shares at the close on 2026-12-01. The teal curve shows the kernel density estimate (KDE), the dashed gray curve shows the empirical cumulative distribution (ECDF), the vertical charcoal line marks the median (P50), and the dashed red line marks a reference threshold. Data are from Baostock, Tencent Quotes, and TDX.](../../zh/blog/a-share-clustering/assets/a_share_10_distributions.png)
+
+::: {.callout-note collapse="true" appearance="minimal" icon="false"}
+## Expand: Cross-Sectional Quantiles & Sample Coverage (N = 5,223)
+
+::: {.table-responsive}
+| Metric | Valid N | P25 | P50 | P75 | Sample coverage and reference thresholds |
+| -------------------- | --------: | -------: | -------: | -------: | ------------------------------------ |
+| Total market cap (CNY 100m) | 5,223 | 31.16 | 55.52 | 123.93 | No exclusions. 161 stocks (3.1%) had a market cap of at least CNY 100 billion. |
+| Daily turnover (CNY 100m) | 5,216 | 0.48 | 1.12 | 3.00 | Excludes 7 suspended stocks or stocks with zero turnover. 2,417 stocks (46.3%) traded less than CNY 100 million. |
+| Year-to-date return (%) | 5,223 | −35.34 | −23.51 | −5.56 | No exclusions. 1,076 stocks (20.6%) had positive returns (>0%). |
+| Trailing P/E (PE-TTM, ×) | 3,561 | 19.30 | 34.67 | 73.88 | Excludes 1,662 loss-making stocks (31.8%). Among profitable stocks, 1,998 (56.1%) traded at ≥30×. |
+| Price-to-book (PB-MRQ, ×) | 5,165 | 1.42 | 2.28 | 3.78 | Excludes 58 stocks with nonpositive equity (1.1%). 583 stocks with positive P/B (11.3%) traded below 1×, compared with 641 (12.3%) market-wide. |
+| Trailing dividend yield (%) | 5,223\* | 0.51 | 1.18 | 2.46 | Quantiles use 3,475 dividend payers. The market-wide median was 0.51%, 1,748 stocks (33.5%) paid no dividend, and 668 (12.8%) yielded ≥3%. |
+| Weighted average ROE (%) | 5,222 | −0.37 | 3.05 | 6.94 | Excludes 1 stock missing its 2026 Q3 filing. 1,383 stocks (26.5%) had negative ROE. |
+| YoY adjusted net profit attributable to shareholders (%) | 3,739 | −48.29 | −6.41 | 27.12 | Excludes 1,484 stocks with nonpositive prior-year profit or missing filings (305 turned profitable, 1,125 remained unprofitable, 53 lacked prior-year filings, and 1 lacked the current-year filing). 1,689 stocks (45.2%) posted positive growth. |
+| Operating cash flow to net profit (×) | 3,793 | −0.13 | 0.98 | 2.14 | Excludes 1,429 stocks with nonpositive net profit attributable to shareholders and 1 with a missing filing. 1,008 (26.6%) had a ratio below 0× and 1,872 (49.4%) had a ratio of at least 1.0×. |
+| Liabilities-to-assets ratio (%) | 5,222 | 26.07 | 42.36 | 59.85 | Excludes 1 stock missing its 2026 Q3 filing. 707 stocks (13.5%) had a ratio ≥70%, and 165 (3.2%) had a ratio ≥90%, including banks and other financial firms. |
+:::
+
+\* The dividend yield ECDF covers all 5,223 stocks. P25, P50, P75, and the KDE use the 3,475 dividend payers.
+:::
+
+### Data Cleaning
+
+Starting from the raw `5,223` stocks, we apply four cleaning steps:
+
+![Two-year market cleaning funnel (5,223 → Pool A 4,309 / Pool B 4,068) and listing board composition. Pool A has no trading suspensions across all 485 trading days and retains 1,224 loss-making stocks and 12 with nonpositive equity to avoid selection bias from screening on fundamentals.](../../zh/blog/a-share-clustering/assets/a_share_cleaning_funnel.png)
+
+::: {.callout-note collapse="true" appearance="minimal" icon="false"}
+## Expand: Cleaning Threshold Distribution Checks
+
+![Distributions of listing age, suspension days over two years, and 60-day average daily turnover. All three cleaning cutoffs fall at natural breaks in their respective tails.](../../zh/blog/a-share-clustering/assets/a_share_cleaning_rationale.png)
+
+- **Step 1 (Remove ST / \*ST, 5,223 → 5,031)**: Drops `192` stocks (`3.7%`) subject to ±5% price limits and delisting-driven trading regimes.
+- **Step 2 (Remove recent IPOs, 5,031 → 4,845)**: Requires `ipoDate <= 2024-09-01` (listing age `>= 2.25` years, covering all `485` trading days plus a `58`-day initial IPO buffer), removing `186` stocks (`3.7%`).
+- **Step 3 (Zero suspensions & valid filings, 4,845 → Pool A 4,309)**: Exactly `4,310` stocks (`88.96%`) had `0` suspended days over the two-year window. Dropping all `535` stocks with `>= 1` suspended day (`1–2d`: `128`, `3–5d`: `165`, `6–9d`: `62`, `10d`: `153`, `11–24d`: `19`, `>=25d`: `8`) plus `1` stock missing `2026Q3` filings freezes the primary zero-suspension panel `Pool A` (`1,224` loss-making and `12` negative-equity names retained; `82/83` CSRC industries covered).
+- **Step 4 (Liquidity filter, 4,309 → Pool B 4,068)**: Trims the left tail with 60-day average daily turnover below CNY 30 million (`P5.6`, `241` stocks) to form the robustness control pool `Pool B` (`82/83` industries).
+:::
+
+This yields two research pools: `Pool A` (`4,309` stocks) and `Pool B` (`4,068` stocks).
+
+Next, we pull **two years (`2024-12-02` to `2026-12-01`, exact `485` trading days)** of proportionally forward-adjusted daily close prices and standardize each stock along the time axis to form the price-trajectory matrix $X_{\text{price}} \in \mathbb{R}^{4309 \times 485}$:
+
+$$
+X_{\text{price}, i, t} = \frac{P_{i,t} - \mu_i}{\sigma_i}
+$$
+
+where $\mu_i$ and $\sigma_i$ denote the `485`-day mean and population standard deviation of stock $i$.
+
+![The cross-sectional median and quantile bands of standardized adjusted closing prices for Pool A (4,309 stocks), alongside the CSI All-Share Index (`sh000985`). Across 485 trading days, the stock median tracked the index with `r = 0.71`, and the first principal component (PC1) explained 34.1% of the variance.](../../zh/blog/a-share-clustering/assets/a_share_pool_a_x_price.png)
+
+### Data Processing
+
+We apply a five-stage transformation pipeline to the daily series:
+
+1. **Raw Log Returns `X_ret`**: Measures day-over-day log return from proportionally adjusted closes $P_{i,t}$:
+$$
+r_{i,t} = \ln\!\left(\frac{P_{i,t}}{P_{i,t-1}}\right)
+$$
+
+2. **Single-Factor Market Residuals `X_resid`**: Strips out the low-frequency market-wide co-movement signal, leaving each stock's own price movement. Regresses each stock's 485-day series against the CSI All-Share (`sh000985`) log return $r_{m,t}$ via OLS to remove first-order market beta:
+$$
+\varepsilon_{i,t}^{(\beta)} = r_{i,t} - \left(\hat{\alpha}_i + \hat{\beta}_i r_{m,t}\right)
+$$
+
+3. **Volatility-Standardized Residuals `X_resid_z`**: Standardizes each residual series by its own 485-day mean $\bar{\varepsilon}_i^{(\beta)}$ and population standard deviation $\sigma_i^{(\beta)}$:
+$$
+Z_{i,t}^{(\beta)} = \frac{\varepsilon_{i,t}^{(\beta)} - \bar{\varepsilon}_i^{(\beta)}}{\sigma_i^{(\beta)}}
+$$
+
+4. **Multi-Factor Style Residuals `X_factor_rm`**: Adds an equal-weighted size spread factor $\text{SMB}_t$ (bottom 30% minus top 30% market cap) and a 20%-limit board spread factor $\text{Board20}_t$ (ChiNext + STAR minus Shanghai/Shenzhen Main Boards) before row-wise standardization:
+$$
+\begin{aligned}
+e_{i,t} &= r_{i,t} - \left(\hat{\alpha}_i + \hat{\beta}_{i,m} r_{m,t} + \hat{\beta}_{i,\text{SMB}} \text{SMB}_t + \hat{\beta}_{i,\text{B20}} \text{Board20}_t\right) \\
+X^{\text{factor}}_{i,t} &= \frac{e_{i,t} - \bar{e}_i}{\sigma_{e,i}}
+\end{aligned}
+$$
+
+5. **Cross-Sectional Rank-Gauss & RMT Denoising `X_rank_rmt`**: Maps daily cross-sectional ranks of $e_{i,t}$ through the inverse normal CDF and standardizes per stock to form $Z_A$, then applies SVD keeping only the $k = 34$ components exceeding the Marchenko–Pastur bulk edge $\lambda_+ = (1 + \sqrt{N/T})^2 \approx 15.85$ and re-standardizes:
+$$
+\begin{aligned}
+A_{t,i} &= \Phi^{-1}\!\left(\frac{\operatorname{rank}_t(e_{i,t}) - 0.5}{N}\right) \\
+Z_A = U \Sigma V^\top &\xrightarrow{s_j^2 / T \,>\, \lambda_+} X^{\text{rank\_rmt}} = \operatorname{row\_z}\!\left(U_{:,:k} \Sigma_{:k} V_{:,:k}^\top\right)
+\end{aligned}
+$$
+
+For the five matrices above, we visualize them using red for gains and green for declines, and sort the stocks from high to low by total market cap, annualized volatility, cumulative return, market Beta, listing board, and CSRC industry, yielding the visualization below.
+
+::: {.ojs-panel}
+<!-- static-fallback-start: Interactive Explorer (Five-Stage Preprocessing × Six Stock Orderings): switch across X_ret → X_resid → X_resid_z → X_factor_rm → X_rank_rmt and six stock row orderings while tracking April 7 shock mean, 20cm/10cm volatility ratio, PC1 variance share, and excess peer correlation Δρ. Try the live version at [Apogee Blog](https://apogeeio.github.io/blog/a-share-clustering/). -->
+<figure class="mx-viz" data-mx-demo="a-share-metric-x" data-mx-base="../../zh/blog/a-share-clustering/assets/metric-x">
+<h4 class="no-anchor">Five-Stage Preprocessing Matrices × Six Stock Orderings</h4>
+<figcaption>Switch between five preprocessing stages and six stock orderings to see market-wide vertical bands fade and horizontal bands of CSRC industry peers emerge. In the listing board view, daily price limits are ±10% for the Shanghai and Shenzhen main boards and ±20% for ChiNext and STAR.</figcaption>
+</figure>
+<!-- static-fallback-end -->
+:::
+
+::: {.callout-note .mx-fallback-callout .mx-quiet-fold collapse="true" appearance="minimal" icon="false"}
+## Expand: Non-Interactive Surfaces (GIF & Static Overview)
+
+<p class="mx-fallback-label">L2 · Animated Walkthrough GIF <span>(for long-form platforms such as Zhihu that support GIFs: side-by-side panels ordered by listing board on the left and total market cap on the right, stepping through all five preprocessing stages in sync)</span></p>
+
+![Side-by-side animated walkthrough ordered by listing board (left) and total market cap (right), stepping continuously through raw log returns X_ret, single-factor residuals, volatility standardization, multi-factor removal, and RMT denoising.](../../zh/blog/a-share-clustering/assets/a_share_metric_x_walkthrough.gif){loading="lazy" data-pswp-width="760" data-pswp-height="324"}
+
+<p class="mx-fallback-label">L1 · Static Overview Matrix <span>(for card notes and offline reading: 30 small-multiples panels at once)</span></p>
+
+![Small-multiples overview across five preprocessing stages and six stock row orderings (30 panels, red up / green down).](../../zh/blog/a-share-clustering/assets/a_share_5x6_matrix_grid.webp){loading="lazy" data-pswp-width="2872" data-pswp-height="2563"}
+:::
+
+::: {.callout-note .mx-quiet-fold collapse="true" appearance="minimal" icon="false"}
+## Expand: Technical Details, April 7 Shock, and Six-Stage Diagnostics
+
+**1. The 2025-04-07 Tariff Selloff Probe (`Apr 7`)**
+
+The vertical `Apr 7` marker highlights **2025-04-07** (the first trading day after the Qingming holiday, marked by global "reciprocal tariff" selloffs). On that single session, `sh000985` fell `−9.24%` (`−9.70%` log), `98.26%` of `Pool A` stocks declined, and `83.38%` fell at least `−9.5%`, averaging `−12.79%` log return (`−4.35σ`). Main boards hit the `−10%` floor (`−9.24%` SH / `−9.63%` SZ log mean) while 20% boards fell much further (ChiNext `−18.91%`, STAR `−16.76%`). That one session accounted for `4.17%` of the entire 485-day squared Frobenius norm of `X_ret` (rank #1, ~`20×` the `0.21%` daily average), making its cross-sectional mean a clean stress test for systemic shock removal.
+
+**2. Six-Stage Quantitative Diagnostics (`Pool A · 4,309 × 485`)**
+
+| Stage | Apr 7 Mean | Apr 7 Z-Score | 20cm/10cm Vol Ratio | PC1 Variance | Beta \|r\| | Random ρ | Same-Ind ρ | Excess Δρ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `X_price` | −1.0305σ | −1.0305σ | 1.0000× | 34.10% | 0.3923 | +0.2358 | +0.3285 | +0.0928 |
+| `X_ret` | −12.7947% | −4.3451σ | 1.2797× | 28.11% | 0.9697 | +0.2519 | +0.3575 | +0.1055 |
+| `X_resid` | −2.4819% | −1.1664σ | 1.1997× | 8.60% | 0.3511 | +0.0630 | +0.1810 | +0.1179 |
+| `X_resid_z` | −1.1664σ | −1.1664σ | 1.0000× | 10.57% | 0.6345 | +0.0630 | +0.1810 | +0.1179 |
+| `X_factor_rm` | −0.5712σ | −0.5712σ | 1.0000× | 4.85% | 0.6850 | +0.0138 | +0.1190 | +0.1052 |
+| `X_rank_rmt` | −0.1432σ | −0.1432σ | 1.0000× | 11.52% | 0.4439 | +0.0013 | +0.2872 | +0.2859 |
+
+- **Correlation protocol**: `Same-Ind ρ` averages Pearson correlations across all distinct peers sharing a stock's CSRC sub-industry (equal anchor weight per stock); `Random ρ` draws `20,000` distinct random pairs (`seed=42`); `Excess Δρ` is their difference.
+- **RMT parameters**: $N/T = 4309 / 485 = 8.8845$, Marchenko–Pastur upper edge $\lambda_+ = 15.8459$, retaining `34` signal singular components.
+
+**3. Ordering Boundaries & Color Scales**
+
+- **Listing Board**: SH Main (`1,439`), SZ Main (`1,224`), ChiNext (`1,147`), STAR (`499`).
+- **Quartile cutoffs (Q75 / Q50 / Q25)**: Total cap `131.10 / 57.76 / 32.75` × 100M CNY (full range `32,326.05 → 8.20` × 100M CNY); annualized vol `56.99% / 47.34% / 38.14%`; 2-year return `+21.66% / −9.60% / −26.32%`; OLS Beta `1.38 / 1.03 / 0.72` (`2.91 → −0.28`).
+- **CSRC Industry**: Full-pool descending by stock count, with white stratum slices isolating the top six industries (Electronics `523`, Chemicals `298`, Special Equipment `296`, Electrical Machinery `281`, Pharma `269`, Software `263`) above the remaining `76` industries (`2,379` stocks).
+- **Scales**: Columns 1–2 (`X_ret`, `X_resid`) share `±4.5%`; columns 3–5 share `±1.5σ`, using boundary-preserving BOX averaging along the stock axis.
+:::
+
+### Observations & Takeaways
+
+Inspecting the 30 matrix heatmaps across the five stages and six stock orderings yields several interesting observations:
+
+1. Metrics such as total market cap, return, volatility, and market beta serve as strong sorting and ranking criteria. Under both raw returns and single-factor residuals, ordering stocks by listing board or industry looks noisy with little apparent pattern; switching to quantifiable, comparable metrics like total market cap, return, volatility, or market beta immediately clarifies the heatmaps and reveals distinct striped patterns.
+2. The major scar on April 7, 2025. The landmark "reciprocal tariff" shock left a deep imprint across the matrices—even after preprocessing all the way to `X_rank_rmt`, a faint trace remains visible at that exact position.
+3. Broad co-movement is pronounced. In particular, the right side of the heatmaps shows dense stretches of market-wide "all-up / all-down" sessions in 2026.
