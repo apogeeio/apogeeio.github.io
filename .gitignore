@@ -2,10 +2,7 @@
 /.quarto/
 /docs/
 /exports/
-/PUBLISHING.md
-/publishing-settings.json
-/scripts/
-/tools/
+/tools/md2/
 /__pycache__/
 *.pyc
 .DS_Store

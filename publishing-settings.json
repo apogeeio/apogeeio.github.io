@@ -1,0 +1,22 @@
+{
+  "xiaohongshu": {
+    "template": "D",
+    "templateName": "宋韵＋米白",
+    "theme": "song",
+    "cardStyle": "ivory",
+    "fontSize": 16.5,
+    "lineHeight": 1.58,
+    "paragraphSpacing": 0.65,
+    "author": "Apogee",
+    "description": {
+      "source": "tldr",
+      "order": [
+        "tldr",
+        "blog_attribution",
+        "self_introduction"
+      ],
+      "selfIntroduction": "我是远地点（Apogee），尝试用手打的文章原汁原味地讲讲我的想法。",
+      "blogAttribution": "前往个人 Blog 获得最佳排版"
+    }
+  }
+}
