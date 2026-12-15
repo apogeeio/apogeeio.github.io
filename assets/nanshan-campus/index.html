@@ -1337,7 +1337,7 @@ figcaption, summary, .note { font-size:14px; color:var(--ink-3) }
 .line::after { content:"↔"; position:absolute; top:48%; left:-17px; background:white; color:#202124;
                width:36px; line-height:36px; text-align:center; border-radius:50% }
 .controls { display:flex; flex-wrap:wrap; gap:8px 18px; margin:12px 0; align-items:center }
-button,select { font:inherit; font-size:15px; cursor:pointer; background:var(--paper); color:var(--ink);
+button { font:inherit; font-size:15px; cursor:pointer; background:var(--paper); color:var(--ink);
                 padding:5px 2px; max-width:100%; border:0; border-bottom:1px solid var(--rule) }
 button[aria-pressed=true] { color:var(--accent); border-color:currentColor }
 .roam { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:16px; align-items:center }
@@ -1379,6 +1379,24 @@ canvas { aspect-ratio:16/9 }
 #metrics table { width:100%; min-width:0; font-variant-numeric:tabular-nums }
 #metrics :is(th,td):not(:first-child) { text-align:right }
 @media(max-width:760px) { #roam .roam { grid-template-columns:1fr } .data { grid-template-columns:repeat(2,1fr) } .ap-main section { margin-top:40px } }
+
+.panorama-tools {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;margin:12px 0}
+.panorama-tools .controls {margin:0;gap:14px}
+.panorama-tools button {min-height:36px}
+.panorama-points.controls {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 14px;align-items:stretch}
+.panorama-points.english {grid-template-columns:repeat(4,minmax(0,1fr))}
+.panorama-points.controls button {text-align:left;display:flex;align-items:center;gap:.55em;min-height:38px;line-height:1.35;font-size:14px}
+.panorama-points button[hidden] {display:none}
+.panorama-points button span {font-variant-numeric:tabular-nums;color:var(--ink-3)}
+.panorama-points button[aria-pressed=true] span {color:inherit}
+.panorama-points button:hover,.panorama-tools button:hover {color:var(--accent)}
+.panorama-points button:focus-visible,.panorama-tools button:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+.panorama-status.controls {justify-content:space-between;gap:4px 12px}
+@media(max-width:760px){
+  .panorama-points.controls {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}
+  .panorama-tools .controls {gap:12px}
+  .panorama-tools button,.panorama-points.controls button {min-height:42px}
+}
 </style>
 </head>
 <body>
@@ -1534,11 +1552,30 @@ const roam=section('roam','全景漫游');
 add(roam,'p','按离地高度筛选点位，拖动画面环视，滚轮缩放。切换引擎时保留当前视角。','note');
 const stations=r.plan.stations;
 let station='F01',engine='blender',yaw,pitch,hfov=75,texture,generation=0;
-const switchEngine=controls(roam,engines.map(k=>names[k]),i=>{engine=engines[i]; load();});
-const filters=add(roam.querySelector('.controls'),'select');
-filters.setAttribute('aria-label','按离地高度筛选地图点位');
-for(const height of [0,64,32,16]) add(filters,'option',height?height+' m':'全部高度').value=height;
-filters.style.marginLeft='auto';
+const en=false;
+const tools=add(roam,'div',null,'panorama-tools');
+const heights=[0,16,32,64];
+function choices(label,labels,change){
+  const choose=controls(tools,labels,change);
+  const group=tools.lastElementChild;
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label',label);
+  return choose;
+}
+const switchEngine=choices(en?'Engine':'引擎',engines.map(k=>names[k]),i=>{
+  engine=engines[i];
+  if(yaw!==undefined) load();
+});
+const filterHeight=choices(en?'Height':'离地高度',heights.map(h=>h?h+' m':(en?'All heights':'全部高度')),i=>{
+  const height=heights[i];
+  const active=[];
+  for(const [key,v] of Object.entries(stations)){
+    const shown=!height||v.agl===height;
+    pins[key].hidden=points[key].hidden=!shown;
+    if(shown) active.push(key);
+  }
+  if(!active.includes(station)) goto(active[0]);
+});
 const group=add(roam,'div',null,'roam');
 const map=add(group,'div',null,'map');
 const [x0,y0,x1,y1]=r.plan.bounds;
@@ -1556,29 +1593,25 @@ const canvas=add(group,'canvas');
 canvas.width=864;
 canvas.height=486;
 canvas.setAttribute('aria-label','拖动改变视角，滚轮缩放');
-const row=add(roam,'div',null,'controls');
-const picker=add(row,'select');
-picker.setAttribute('aria-label','选择观察点');
+const row=add(roam,'div',null,'controls panorama-status');
+const currentPoint=add(row,'span');
+currentPoint.setAttribute('aria-live','polite');
+const picker=add(roam,'div',null,'controls panorama-points'+(en?' english':''));
+picker.setAttribute('role','group');
+picker.setAttribute('aria-label',en?'Viewpoints':'观察点');
+const points={};
 for(const [key,v] of Object.entries(stations)){
   const pin=pins[key]=add(map,'button',key.slice(1),'pin');
   pin.title=key.slice(1)+'　'+v.label+' · '+v.agl+' m';pin.setAttribute('aria-label',pin.title);
   pin.style.left=100*(v.eye[0]-x0)/(x1-x0)+'%';
   pin.style.top=100*(y1-v.eye[1])/(y1-y0)+'%';
   pin.onclick=()=>goto(key);
-  add(picker,'option',pin.title).value=key;
+  const point=points[key]=add(picker,'button');
+  add(point,'span',key.slice(1));
+  point.append(v.label);
+  point.setAttribute('aria-label',pin.title);
+  point.onclick=pin.onclick;
 }
-picker.onchange=()=>goto(picker.value);
-filters.onchange=()=>{
-  const height=Number(filters.value);
-  const active=[];
-  for(const [key,v] of Object.entries(stations)){
-    const shown=!height||v.agl===height;
-    pins[key].hidden=!shown;
-    picker.querySelector('option[value="'+key+'"]').hidden=!shown;
-    if(shown) active.push(key);
-  }
-  if(!active.includes(station))goto(active[0]);
-};
 const info=add(row,'span',null,'note');
 function draw(){
   const v=stations[station], w=map.clientWidth,h=map.clientHeight;
@@ -1589,7 +1622,7 @@ function draw(){
     path+=' L '+(x+60*Math.cos(a))+' '+(y+60*Math.sin(a));
   }
   sector.setAttribute('d',path+' Z');
-  info.textContent=texture?'朝向 '+Math.round((yaw%360+360)%360)+'°　俯仰 '+Math.round(pitch)+'°　视场 '+hfov+'°':'全景待载入';
+  info.textContent=texture?'朝向 '+Math.round((yaw%360+360)%360)+(en?'°  Pitch ':'°　俯仰 ')+Math.round(pitch)+(en?'°  FOV ':'°　视场 ')+hfov+'°':'全景待载入';
   if(texture) window.Real2SimShowcase.renderEquirect(canvas,texture,yaw,pitch,hfov);
 }
 function load(){
@@ -1613,7 +1646,8 @@ function load(){
 }
 function goto(key,view=stations[key]){
   station=key;
-  picker.value=key;
+  currentPoint.textContent=pins[key].title;
+  for(const [id,b] of Object.entries(points)) b.setAttribute('aria-pressed',id===key);
   yaw=view.yaw; pitch=view.pitch; hfov=view.hfov||75;
   for(const [id,b] of Object.entries(pins)) b.setAttribute('aria-pressed',id===key);
   load();
@@ -1634,8 +1668,9 @@ canvas.onwheel=e=>{
   e.preventDefault(); hfov=Math.min(115,Math.max(35,hfov+Math.sign(e.deltaY)*5)); draw();
 };
 new ResizeObserver(draw).observe(map);
-goto(r.first);
 switchEngine(1);
+filterHeight(0);
+goto(r.first);
 
 const stats=section('metrics','场景数据');
 const grid=add(stats,'div',null,'data');

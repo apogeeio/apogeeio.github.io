@@ -332,11 +332,29 @@ function wipe(parent,a,b,title){
 wipe(document.querySelector('#campus-split'),'blender/ortho','ue/ortho','Blender / UE5');
 const stations=r.plan.stations;
 let station='F01',engine='blender',yaw,pitch,hfov=75,texture,generation=0;
-const switchEngine=controls(roam,engines.map(k=>names[k]),i=>{engine=engines[i]; load();});
-const filters=add(roam.querySelector('.controls'),'select');
-filters.setAttribute('aria-label',(en?'Filter by height':'按离地高度筛选地图点位'));
-for(const height of [0,64,32,16]) add(filters,'option',height?height+' m':(en?'All heights':'全部高度')).value=height;
-filters.style.marginLeft='auto';
+const tools=add(roam,'div',null,'panorama-tools');
+const heights=[0,16,32,64];
+function choices(label,labels,change){
+  const choose=controls(tools,labels,change);
+  const group=tools.lastElementChild;
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label',label);
+  return choose;
+}
+const switchEngine=choices(en?'Engine':'引擎',engines.map(k=>names[k]),i=>{
+  engine=engines[i];
+  if(yaw!==undefined) load();
+});
+const filterHeight=choices(en?'Height':'离地高度',heights.map(h=>h?h+' m':(en?'All heights':'全部高度')),i=>{
+  const height=heights[i];
+  const active=[];
+  for(const [key,v] of Object.entries(stations)){
+    const shown=!height||v.agl===height;
+    pins[key].hidden=points[key].hidden=!shown;
+    if(shown) active.push(key);
+  }
+  if(!active.includes(station)) goto(active[0]);
+});
 const group=add(roam,'div',null,'roam');
 const map=add(group,'div',null,'map');
 const [x0,y0,x1,y1]=r.plan.bounds;
@@ -354,29 +372,25 @@ const canvas=add(group,'canvas');
 canvas.width=864;
 canvas.height=486;
 canvas.setAttribute('aria-label',(en?'Drag to look around':'拖动改变视角'));
-const row=add(roam,'div',null,'controls');
-const picker=add(row,'select');
-picker.setAttribute('aria-label',(en?'Choose a viewpoint':'选择观察点'));
+const row=add(roam,'div',null,'controls panorama-status');
+const currentPoint=add(row,'span');
+currentPoint.setAttribute('aria-live','polite');
+const picker=add(roam,'div',null,'controls panorama-points'+(en?' english':''));
+picker.setAttribute('role','group');
+picker.setAttribute('aria-label',en?'Viewpoints':'观察点');
+const points={};
 for(const [key,v] of Object.entries(stations)){
   const pin=pins[key]=add(map,'button',key.slice(1),'pin');
   pin.title=key.slice(1)+'　'+v.label+' · '+v.agl+' m';pin.setAttribute('aria-label',pin.title);
   pin.style.left=100*(v.eye[0]-x0)/(x1-x0)+'%';
   pin.style.top=100*(y1-v.eye[1])/(y1-y0)+'%';
   pin.onclick=()=>goto(key);
-  add(picker,'option',pin.title).value=key;
+  const point=points[key]=add(picker,'button');
+  add(point,'span',key.slice(1));
+  point.append(v.label);
+  point.setAttribute('aria-label',pin.title);
+  point.onclick=pin.onclick;
 }
-picker.onchange=()=>goto(picker.value);
-filters.onchange=()=>{
-  const height=Number(filters.value);
-  const active=[];
-  for(const [key,v] of Object.entries(stations)){
-    const shown=!height||v.agl===height;
-    pins[key].hidden=!shown;
-    picker.querySelector('option[value="'+key+'"]').hidden=!shown;
-    if(shown) active.push(key);
-  }
-  if(!active.includes(station))goto(active[0]);
-};
 const info=add(row,'span',null,'note');
 function draw(){
   const v=stations[station], w=map.clientWidth,h=map.clientHeight;
@@ -387,7 +401,7 @@ function draw(){
     path+=' L '+(x+60*Math.cos(a))+' '+(y+60*Math.sin(a));
   }
   sector.setAttribute('d',path+' Z');
-  info.textContent=texture?(en?'Yaw ':'朝向 ')+Math.round((yaw%360+360)%360)+'°　俯仰 '+Math.round(pitch)+'°　视场 '+hfov+'°':(en?'Loading…':'全景待载入');
+  info.textContent=texture?(en?'Yaw ':'朝向 ')+Math.round((yaw%360+360)%360)+(en?'°  Pitch ':'°　俯仰 ')+Math.round(pitch)+(en?'°  FOV ':'°　视场 ')+hfov+'°':(en?'Loading…':'全景待载入');
   if(texture) renderEquirect(canvas,texture,yaw,pitch,hfov);
 }
 function load(){
@@ -411,7 +425,8 @@ function load(){
 }
 function goto(key,view=stations[key]){
   station=key;
-  picker.value=key;
+  currentPoint.textContent=pins[key].title;
+  for(const [id,b] of Object.entries(points)) b.setAttribute('aria-pressed',id===key);
   yaw=view.yaw; pitch=view.pitch; hfov=view.hfov||75;
   for(const [id,b] of Object.entries(pins)) b.setAttribute('aria-pressed',id===key);
   load();
@@ -433,8 +448,8 @@ canvas.onwheel=e=>{
   e.preventDefault(); hfov=Math.min(115,Math.max(35,hfov+Math.sign(e.deltaY)*5)); draw();
 };
 new ResizeObserver(draw).observe(map);
-engine='ue';
+switchEngine(1);
+filterHeight(0);
 goto(r.first);
-roam.querySelectorAll('button:not(.pin)').forEach((b,i)=>b.setAttribute('aria-pressed',i===1));
 
 })();

@@ -11,7 +11,7 @@ figure.campus {margin:2rem auto; font-variant-numeric:tabular-nums}
 .campus .line {position:absolute;top:0;bottom:0;width:2px;background:white;box-shadow:0 0 4px #0008}
 .campus .line::before {content:'‹  ›';position:absolute;top:50%;transform:translate(-50%,-50%);color:#222;background:white;border-radius:50%;width:36px;text-align:center;font:bold 22px/36px sans-serif;white-space:pre}
 .campus .controls {display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin:.7rem 0}
-.campus .controls :is(button,select) {font:inherit;background:var(--paper);color:var(--ink);border:0;border-bottom:1px solid var(--rule);padding:.3rem 0;cursor:pointer}
+.campus .controls button {font:inherit;background:var(--paper);color:var(--ink);border:0;border-bottom:1px solid var(--rule);padding:.3rem 0;cursor:pointer}
 .campus .controls button[aria-pressed=true] {color:var(--accent);border-color:currentColor}
 .campus .map img {height:100%;object-fit:fill}
 .campus .pin {position:absolute;transform:translate(-50%,-50%);color:white;background:#17191de6;border:1px solid white;border-radius:50%;width:22px;height:22px;padding:0;font:11px/20px sans-serif;cursor:pointer}
@@ -21,4 +21,22 @@ figure.campus {margin:2rem auto; font-variant-numeric:tabular-nums}
 @media(max-width:760px) {
  .campus .roam {grid-template-columns:1fr}
  .campus .controls {gap:.5rem}
+}
+
+.panorama-tools {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;margin:12px 0}
+.panorama-tools .controls {margin:0;gap:14px}
+.panorama-tools button {min-height:36px}
+.panorama-points.controls {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 14px;align-items:stretch}
+.panorama-points.english {grid-template-columns:repeat(4,minmax(0,1fr))}
+.panorama-points.controls button {text-align:left;display:flex;align-items:center;gap:.55em;min-height:38px;line-height:1.35;font-size:14px}
+.panorama-points button[hidden] {display:none}
+.panorama-points button span {font-variant-numeric:tabular-nums;color:var(--ink-3)}
+.panorama-points button[aria-pressed=true] span {color:inherit}
+.panorama-points button:hover,.panorama-tools button:hover {color:var(--accent)}
+.panorama-points button:focus-visible,.panorama-tools button:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+.panorama-status.controls {justify-content:space-between;gap:4px 12px}
+@media(max-width:760px){
+  .panorama-points.controls {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}
+  .panorama-tools .controls {gap:12px}
+  .panorama-tools button,.panorama-points.controls button {min-height:42px}
 }
