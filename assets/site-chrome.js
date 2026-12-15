@@ -2,6 +2,7 @@
   var scriptUrl = document.currentScript.src;
   var siteRoot = new URL('../', scriptUrl);
   var knownBilingualPaths = new Set([
+    'blog/nanshan-campus',
     'blog/wsp-1',
     'blog/pixelbench',
     'blog/blindtest',

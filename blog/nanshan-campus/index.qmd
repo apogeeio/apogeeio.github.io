@@ -1,0 +1,17 @@
+---
+title: "Over the Dasha River at Shenzhen University Town"
+date: "2026-12-15"
+image: /assets/nanshan-campus/cover.jpg
+description: "Follow the Dasha River from the stadium past Rainbow Bridge, then look back from the north bank to see how the library spans the river."
+toc: false
+---
+
+Follow the Dasha River from the stadium past Rainbow Bridge, then look back from the north bank to see how the library spans the river.
+
+[**Explore the campus in 3D (Chinese interface) ↗**](/assets/nanshan-campus/index.html)
+
+[![The stadium seen from above in Unreal Engine 5](/assets/nanshan-campus/cover.jpg)](/assets/nanshan-campus/index.html)
+
+The 30-second flight was rendered in Unreal Engine 5. The model covers roughly 1.68 × 1.12 km of campus and riverbank. Drag the divider across the overhead view to compare the Blender and UE5 renders, then pick the south bank of the library on the panorama map.
+
+The map has 20 viewpoints at 16, 32 and 64 metres above ground. Drag to look around and scroll to zoom. Switching engines preserves your viewing direction and field of view, so you can compare the shadows beneath the trees, reflections on the river and the outline of the bridge.
