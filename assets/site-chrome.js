@@ -9,6 +9,7 @@
     'blog/positional-encoding',
     'blog/seeing-or-knowing',
     'blog/a-share-clustering',
+    'blog/sts2-infra',
     'note/sparser-smarter',
     'note/embodied-benchmark-rant',
     'note/low-hanging-fruit'
