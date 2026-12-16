@@ -1,0 +1,401 @@
+/* ============================================================================
+   StS2 Infra (Stage 0/1) Editorial Figures (Apogee Editorial)
+   Strictly scoped to .ef-figure / body.quarto-dark .ef-figure; zero global overrides.
+   Quarto controls dark mode exclusively via body.quarto-dark (no prefers-color-scheme).
+   ============================================================================ */
+
+.ef-figure {
+  --ef-fg: var(--ink, #202124);
+  --ef-fg-2: var(--ink-2, #3C4043);
+  --ef-muted: var(--ink-3, #5F6368);
+  --ef-border: var(--rule, #DADCE0);
+  --ef-rule-soft: var(--rule-2, #E8EAED);
+  --ef-surface-subtle: var(--paper-2, #F8F9FA);
+  --ef-halo: var(--paper, #FFFFFF);
+
+  --ef-teal: #00897B;
+  --ef-blue: #1A73E8;
+  --ef-amber: #E37400;
+  --ef-red: #D93025;
+  --ef-track: rgba(128, 128, 128, 0.22);
+
+  --c-DEFECT: #1A73E8;
+  --c-SILENT: #1E8E3E;
+  --c-REGENT: #EA580C;
+  --c-IRONCLAD: #D93025;
+  --c-NECROBINDER: #8E24AA;
+  --c-FOOL: #C99700;
+
+  --ef-sans: var(--reading-font, 'Hanken Grotesk', system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif);
+  --ef-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  margin: 28px 0 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  max-width: var(--reading-width, 760px);
+  font-family: var(--ef-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ef-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+body.quarto-dark .ef-figure {
+  --ef-rule-soft: rgba(255, 255, 255, 0.14);
+  --ef-teal: #2DD4BF;
+  --ef-blue: #8AB4F8;
+  --ef-amber: #FB923C;
+  --ef-red: #F87171;
+  --ef-track: rgba(255, 255, 255, 0.16);
+  --ef-halo: var(--paper, #181A1C);
+
+  --c-DEFECT: #60A5FA;
+  --c-SILENT: #4ADE80;
+  --c-REGENT: #FB923C;
+  --c-IRONCLAD: #F87171;
+  --c-NECROBINDER: #C084FC;
+  --c-FOOL: #FACC15;
+}
+
+.ef-figure *,
+.ef-figure *::before,
+.ef-figure *::after {
+  box-sizing: border-box;
+}
+
+.ef-figure .ef-title {
+  margin: 0 0 10px;
+  font-family: var(--ef-sans);
+  font-size: 18.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--ef-fg);
+  text-wrap: balance;
+}
+
+.ef-figure .ef-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  align-items: center;
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--ef-fg);
+}
+
+.ef-figure .ef-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ef-figure .ef-legend code {
+  font-family: var(--ef-mono);
+  font-size: 0.92em;
+}
+
+.ef-figure .ef-legend-line {
+  width: 18px;
+  height: 2.5px;
+  display: inline-block;
+}
+
+.ef-figure .ef-legend-dash {
+  width: 18px;
+  height: 0;
+  border-top: 2px dashed var(--ef-blue);
+  display: inline-block;
+}
+
+.ef-figure .ef-legend-circle {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.ef-figure .ef-legend-hollow {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.8px solid var(--ef-muted);
+  background: var(--ef-halo);
+  display: inline-block;
+}
+
+.ef-figure .ef-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--ef-sans);
+}
+
+.ef-figure .ef-svg text {
+  font-family: var(--ef-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.ef-figure .ef-svg .mono {
+  font-family: var(--ef-mono);
+}
+
+.ef-figure .ef-panel-gap {
+  margin-top: 14px;
+}
+
+.ef-figure .ef-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0 0 14px;
+  padding: 8px 0 10px;
+  border-top: 1px solid var(--ef-border);
+  border-bottom: 1px solid var(--ef-rule-soft);
+}
+
+.ef-figure .ef-kpi-item {
+  margin: 0;
+  padding: 0;
+}
+
+.ef-figure .ef-kpi-item dt {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ef-muted);
+}
+
+.ef-figure .ef-kpi-item dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ef-fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ef-figure .ef-kpi-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ef-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .ef-figure .ef-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ef-figure .ef-bar-block {
+  margin: 10px 0 4px;
+}
+
+.ef-figure .ef-bar-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 5px;
+  font-size: 11.5px;
+  color: var(--ef-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ef-figure .ef-bar-head strong {
+  color: var(--ef-fg);
+  font-weight: 600;
+}
+
+.ef-figure .ef-bar {
+  display: flex;
+  width: 100%;
+  height: 7px;
+  border-radius: 0;
+  overflow: hidden;
+}
+
+.ef-figure .ef-bar-teal { background: var(--ef-teal); }
+.ef-figure .ef-bar-amber { background: var(--ef-amber); }
+.ef-figure .ef-bar-red { background: var(--ef-red); }
+
+.ef-figure .ef-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  vertical-align: -1px;
+  margin: 0 4px 0 10px;
+}
+
+.ef-figure .ef-swatch:first-child {
+  margin-left: 0;
+}
+
+.ef-figure .ef-bar-caption {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ef-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ef-figure .ef-footer {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--ef-border);
+}
+
+.ef-figure .ef-figcaption {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ef-muted);
+}
+
+.ef-figure .ef-figcaption code {
+  font-family: var(--ef-mono);
+  font-size: 0.92em;
+}
+
+.ef-figure .ef-more {
+  margin-top: 6px;
+}
+
+.ef-figure .ef-more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  list-style: none;
+  cursor: pointer;
+  padding: 2px 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ef-muted);
+  user-select: none;
+}
+
+.ef-figure .ef-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.ef-figure .ef-more summary::before {
+  content: "▸";
+  font-size: 10.5px;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.ef-figure .ef-more[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.ef-figure .ef-more summary:hover {
+  color: var(--ef-fg);
+}
+
+.ef-figure .ef-more-body {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+  padding-left: 11px;
+  border-left: 2px solid var(--ef-rule-soft);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ef-muted);
+}
+
+.ef-figure .ef-more-body p {
+  margin: 0;
+}
+
+.ef-figure .ef-more-body strong {
+  color: var(--ef-fg);
+  font-weight: 600;
+}
+
+.ef-figure .ef-more-body code {
+  font-family: var(--ef-mono);
+  font-size: 0.92em;
+}
+
+.ef-figure .ef-more-body img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--ef-rule-soft);
+}
+
+/* Specificity shields against site styles.css main.content figure/code/dl defaults */
+body:not(.page-home):not(.page-blog) main.content figure.ef-figure {
+  margin: 28px 0 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  max-width: var(--reading-width, 760px);
+  font-family: var(--ef-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ef-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+body:not(.page-home):not(.page-blog) main.content figure.ef-figure h4.ef-title {
+  margin: 0 0 12px;
+  font-size: 18.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--ef-fg);
+  text-wrap: balance;
+}
+
+body:not(.page-home):not(.page-blog) main.content figure.ef-figure > .ef-footer > figcaption {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ef-muted);
+  text-align: left;
+}
+
+body:not(.page-home):not(.page-blog) main.content figure.ef-figure > .ef-footer > figcaption::before {
+  content: none;
+}
+
+body:not(.page-home):not(.page-blog) main.content figure.ef-figure code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border-radius: 0;
+  font-family: var(--ef-mono);
+  font-size: 0.92em;
+}
+
+body:not(.page-home):not(.page-blog) main.content figure.ef-figure dl.ef-kpi-row {
+  margin: 0 0 14px;
+  padding: 8px 0 10px;
+}
+
+body:not(.page-home):not(.page-blog) main.content figure.ef-figure .ef-kpi-item dt {
+  margin: 0;
+  font-weight: 500;
+}
+
+body:not(.page-home):not(.page-blog) main.content figure.ef-figure .ef-kpi-item dd {
+  margin: 2px 0 0;
+}
+
+body:not(.page-home):not(.page-blog) main.content figure.ef-figure .ef-more-body img {
+  margin: 0;
+  border: 1px solid var(--ef-rule-soft);
+  border-radius: 4px;
+}
