@@ -1,8 +1,9 @@
 /**
- * editorial-web-kit · PretrainBench Line-Art Declarative SVG Chart Engine
- * Palette: #FFFFFF paper, #131215 ink, #FF631F focal orange, #9DBBE0 40° hatch.
- * All 7 builders auto-rerender when `ew:langchange` fires and support hover +
- * click-to-lock tooltips with Escape-to-unlock.
+ * editorial-web-kit · Unified Warm-Orange Line-Art Declarative SVG Chart Engine
+ * Palette: #FFFFFF paper, #FAF8F5 ivory, #EFEAE3 sand, #FFAD87 soft orange,
+ * #FF631F bright focal orange, #D4470C deep orange text, #F2B89B 40° hatch.
+ * All 8 builders auto-rerender when `ew:langchange` fires and support hover +
+ * click-to-lock tooltips with Escape or outside-click unlock.
  */
 
 import { getLang } from './editorial-shell.mjs';
@@ -11,16 +12,23 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export const LINEART = {
   paper: '#FFFFFF',
-  ink: '#131215',
+  ivory: '#FAF8F5',
+  sand: '#EFEAE3',
+  sandStroke: '#CFC5B9',
+  stone: '#DDD3C7',
+  ink: '#1C1917',
+  inkBody: '#443E3A',
   orange: '#FF631F',
-  hatch: '#9DBBE0',
-  good: '#5BB974',
-  bad: '#EE675C',
-  band: 'rgba(19,18,21,.07)',
-  ghost: 'rgba(19,18,21,.22)',
-  grid: 'rgba(19,18,21,.14)',
-  ref: 'rgba(19,18,21,.42)',
-  label: 'rgba(19,18,21,.62)',
+  orangeDeep: '#D4470C',
+  orangeSoft: '#FFAD87',
+  hatch: '#F2B89B',
+  good: '#FF631F',
+  bad: '#A89F96',
+  band: 'rgba(28,25,23,.06)',
+  ghost: 'rgba(28,25,23,.22)',
+  grid: 'rgba(28,25,23,.12)',
+  ref: 'rgba(28,25,23,.42)',
+  label: 'rgba(28,25,23,.62)',
   sans: '"Instrument Sans", "Hanken Grotesk", "PingFang SC", sans-serif',
   mono: '"JetBrains Mono", ui-monospace, monospace',
 };
@@ -123,6 +131,12 @@ export function createTip(figEl) {
   }
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && locked) {
+      locked = false;
+      tip.classList.remove('locked', 'on');
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (locked && !tip.contains(e.target)) {
       locked = false;
       tip.classList.remove('locked', 'on');
     }
@@ -714,15 +728,25 @@ export function renderFunnelSteps(figEl, svgElNode, spec) {
     }
 
     // Inline legend (top-left under title)
+    const hasSecondary = spec.steps.some((s) => s.secondary);
     const legY = 128;
-    svgEl('rect', { x: 64, y: legY - 15, width: 26, height: 16, rx: 2, fill: LINEART.ink }, svgElNode);
-    svgEl('text', { x: 98, y: legY, 'font-family': LINEART.sans, 'font-size': 21, fill: LINEART.ink, text: tText(spec.legendRetained || { en: 'Retained pool', zh: '保留样本' }, lang) }, svgElNode);
-    const lx2 = lang === 'zh' ? 236 : 292;
-    svgEl('rect', { x: lx2, y: legY - 15, width: 26, height: 16, rx: 2, fill: LINEART.orange }, svgElNode);
-    svgEl('text', { x: lx2 + 34, y: legY, 'font-family': LINEART.sans, 'font-size': 21, fill: LINEART.ink, text: tText(spec.legendFocal || { en: 'Primary pool', zh: '主样本池' }, lang) }, svgElNode);
-    const lx3 = lang === 'zh' ? 404 : 492;
-    svgEl('rect', { x: lx3, y: legY - 15, width: 26, height: 16, rx: 2, fill: `url(#${hatchId})`, stroke: LINEART.hatch, 'stroke-width': 1.2 }, svgElNode);
-    svgEl('text', { x: lx3 + 34, y: legY, 'font-family': LINEART.sans, 'font-size': 21, fill: LINEART.ink, text: tText(spec.legendDropped || { en: 'Excluded delta', zh: '本步剔除' }, lang) }, svgElNode);
+    let legX = 64;
+    const drawLegItem = (label, fill, stroke = null, sw = 0) => {
+      svgEl('rect', {
+        x: legX, y: legY - 15, width: 26, height: 16, rx: 2,
+        fill, stroke: stroke || 'none', 'stroke-width': sw,
+      }, svgElNode);
+      const txt = tText(label, lang);
+      svgEl('text', { x: legX + 34, y: legY, 'font-family': LINEART.sans, 'font-size': 21, fill: LINEART.inkBody, text: txt }, svgElNode);
+      const estW = [...txt].reduce((acc, ch) => acc + (ch.charCodeAt(0) > 127 ? 22 : 12.5), 0);
+      legX += 34 + estW + 28;
+    };
+    drawLegItem(spec.legendRetained || { en: 'Baseline pool', zh: '常规样本' }, LINEART.sand, LINEART.sandStroke, 1.2);
+    if (hasSecondary) {
+      drawLegItem(spec.legendSecondary || { en: 'Control pool', zh: '对照池' }, LINEART.orangeSoft);
+    }
+    drawLegItem(spec.legendFocal || { en: 'Primary pool', zh: '主样本池' }, LINEART.orange);
+    drawLegItem(spec.legendDropped || { en: 'Excluded delta', zh: '本步剔除' }, `url(#${hatchId})`, LINEART.hatch, 1.2);
 
     // Subtle open vertical gridlines + bottom baseline ticks
     const ticks = spec.xTicks || [0, Math.round(maxVal * 0.25), Math.round(maxVal * 0.5), Math.round(maxVal * 0.75), maxVal];
@@ -746,13 +770,16 @@ export function renderFunnelSteps(figEl, svgElNode, spec) {
       const dropped = Math.max(0, prevCount - step.count);
       const dropW = dropped > 0 ? Math.max(2, X(prevCount) - X(step.count)) : 0;
       const isFocal = Boolean(step.focal);
-      const barCol = isFocal ? LINEART.orange : LINEART.ink;
+      const isSecondary = !isFocal && Boolean(step.secondary);
+      const barFill = isFocal ? LINEART.orange : (isSecondary ? LINEART.orangeSoft : LINEART.sand);
+      const barStroke = (!isFocal && !isSecondary) ? LINEART.sandStroke : 'none';
+      const labelFill = (isFocal || isSecondary) ? LINEART.orangeDeep : LINEART.ink;
 
       // Row left labels
       svgEl('text', {
         x: L - 24, y: cy + (step.sub ? -2 : 8), 'text-anchor': 'end',
         'font-family': LINEART.sans, 'font-size': 23, 'font-weight': isFocal ? 700 : 600,
-        fill: isFocal ? LINEART.orange : LINEART.ink,
+        fill: labelFill,
         text: tText(step.label, lang),
       }, svgElNode);
       if (step.sub) {
@@ -773,13 +800,15 @@ export function renderFunnelSteps(figEl, svgElNode, spec) {
         }, svgElNode);
       }
 
-      // Retained bar
+      // Retained bar (pale beige default -> soft orange secondary -> bright orange primary)
       const bar = svgEl('rect', {
         x: L, y: cy - barH / 2, width: retainedW, height: barH, rx: 3,
-        fill: barCol, 'fill-opacity': isFocal ? 0.94 : 0.88,
+        fill: barFill,
+        stroke: barStroke,
+        'stroke-width': barStroke === 'none' ? 0 : 1.4,
       }, svgElNode);
 
-      // Dropped delta hatched bar
+      // Dropped delta warm-orange hatched bar
       let dropRect = null;
       if (dropped > 0) {
         dropRect = svgEl('rect', {
@@ -795,7 +824,7 @@ export function renderFunnelSteps(figEl, svgElNode, spec) {
       svgEl('text', {
         x: valX, y: cy + 7,
         'font-family': LINEART.mono, 'font-size': 22, 'font-weight': isFocal ? 700 : 600,
-        fill: isFocal ? LINEART.orange : LINEART.ink,
+        fill: labelFill,
         text: `${step.count.toLocaleString('en-US')} (${pct}%)`,
       }, svgElNode);
 
@@ -834,16 +863,17 @@ export function renderFunnelSteps(figEl, svgElNode, spec) {
 
       const sL = L;
       const sR = W - 80;
-      const fills = ['#131215', '#4A4E54', '#FF631F', '#9DBBE0'];
+      const fills = [LINEART.sand, LINEART.stone, LINEART.orangeSoft, LINEART.orange];
       let curX = sL;
       spec.composition.forEach((seg, idx) => {
         const w = (seg.count / totalComp) * (sR - sL);
         const fill = seg.color || fills[idx % fills.length];
+        const useHairline = !seg.color && idx === 0;
         const rect = svgEl('rect', {
           x: curX, y: stripY, width: Math.max(2, w - 3), height: stripH, rx: 2,
-          fill: idx === 3 && !seg.color ? `url(#${hatchId})` : fill,
-          stroke: idx === 3 && !seg.color ? LINEART.hatch : 'none',
-          'stroke-width': idx === 3 && !seg.color ? 1.4 : 0,
+          fill,
+          stroke: useHairline ? LINEART.sandStroke : 'none',
+          'stroke-width': useHairline ? 1.2 : 0,
         }, svgElNode);
         const share = ((seg.count / totalComp) * 100).toFixed(1);
         bindHit(rect, tip, () => {

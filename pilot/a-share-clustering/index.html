@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A股大盘可视化 · Apogee</title>
-  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../../assets/apogee-mark.svg" type="image/svg+xml">
   <!-- Zero-framework pilot rendered with Apogee web-kit.
        For GitHub Pages static deploy, swap /__web-kit/editorial-fonts.css ->
        ../../assets/web-kit/editorial-fonts-web.css and point KaTeX to CDN/vendor. -->
@@ -267,8 +267,8 @@
 
     <header class="ew-head">
       <div class="ew-eyebrow">
-        <span lang="zh">2026-12-08 · 远地点 · 试点重构</span>
-        <span lang="en">2026-12-08 · Apogee · web-kit Pilot</span>
+        <span lang="zh">2026-12-08 · 远地点</span>
+        <span lang="en">2026-12-08 · Apogee</span>
         <div class="ew-lang" role="group" aria-label="Language">
           <button type="button" data-lang="zh" aria-pressed="true">中文</button>
           <button type="button" data-lang="en" aria-pressed="false">EN</button>
@@ -276,8 +276,6 @@
       </div>
       <h1 lang="zh">A股大盘可视化</h1>
       <h1 lang="en">A-Share Market Visualization</h1>
-      <p class="ew-standfirst" lang="zh">把全市场日频价格与基本面视作数据挖掘问题：从样本清洗、多因子去噪到 5×6 预处理矩阵探索。</p>
-      <p class="ew-standfirst" lang="en">Treating A-share daily prices and fundamentals as a data mining task: from universe cleaning and multi-factor denoising to a 5×6 preprocessing matrix explorer.</p>
     </header>
 
     <nav class="ew-toc" aria-label="On this page">
@@ -545,8 +543,8 @@
         <figure class="ew-viz" id="fig-diag">
           <svg id="svg-diag" viewBox="0 0 1920 620" role="img" aria-label="Six-stage quantitative diagnostic curves"></svg>
           <figcaption>
-            <span lang="zh">六阶段定量诊断三联图（与上方矩阵探索器双向联动）：橙色高亮带标示当前选中阶段，虚线为随机配对基线；点击任一阶段节点可直接切换热图。</span>
-            <span lang="en">Three-panel six-stage quantitative diagnostics (bidirectionally linked with the explorer above): the orange band tracks the active stage and dashed blue marks random pairs; click any stage node to switch the heatmap.</span>
+            <span lang="zh">六阶段定量诊断三联图（与上方矩阵探索器双向联动）：亮橙高亮带标示当前选中阶段，虚线为随机配对基线；点击任一阶段节点可直接切换热图。</span>
+            <span lang="en">Three-panel six-stage quantitative diagnostics (bidirectionally linked with the explorer above): the orange band tracks the active stage and dashed stone marks random pairs; click any stage node to switch the heatmap.</span>
           </figcaption>
         </figure>
 
@@ -662,7 +660,7 @@
     initEditorialPage({
       brand: 'Apogee',
       brandHref: '../../zh/blog/',
-      logoSrc: '../../assets/favicon.svg',
+      logoSrc: '../../assets/apogee-mark.svg',
       nav: [
         { id: 'articles', label: 'Articles', href: '../../zh/blog/' },
         { id: 'notes', label: 'Notes', href: '../../zh/note/' },
@@ -670,10 +668,11 @@
       ],
     });
 
-    /* ---------- Figure 2: Interactive PretrainBench Line-Art Cleaning Funnel ---------- */
+    /* ---------- Figure 2: Interactive Warm-Orange Line-Art Cleaning Funnel ---------- */
     renderFunnelSteps(document.getElementById('fig-funnel'), document.getElementById('svg-funnel'), {
       title: { zh: '两年期全市场样本清洗漏斗（Pool A / Pool B）', en: 'Two-Year Market Sample Cleaning Funnel (Pool A / Pool B)' },
-      legendRetained: { zh: '保留样本池', en: 'Retained pool' },
+      legendRetained: { zh: '常规样本池', en: 'Baseline pool' },
+      legendSecondary: { zh: '对照池 Pool B', en: 'Control Pool B' },
       legendFocal: { zh: '主研究池 Pool A', en: 'Primary Pool A' },
       legendDropped: { zh: '本步剔除', en: 'Excluded delta' },
       maxValue: 5223,
@@ -710,6 +709,7 @@
           label: { zh: 'Step 4 · 流动性 → Pool B', en: 'Step 4 · Liquidity → Pool B' },
           sub: { zh: '近 60 日 ADV ≥ 0.30 亿', en: '60d ADV ≥ 30M CNY' },
           count: 4068,
+          secondary: true,
           detail: { zh: '剔除左尾 P5.6 低成交 241 只，用作稳健对照池', en: 'Trims P5.6 low-liquidity tail (241 stocks) as robustness pool' },
         },
       ],
@@ -754,7 +754,7 @@
             unit: 'σ',
             yMax: 5.0,
             yTicks: [0, 1, 2, 3, 4, 5],
-            series: [{ key: 'zAbs', color: LINEART.ink, dash: '', width: 3.4, fill: false, label: { zh: '|Z|', en: '|Z|' } }],
+            series: [{ key: 'zAbs', color: LINEART.inkBody, dash: '', width: 3.4, fill: false, label: { zh: '|Z|', en: '|Z|' } }],
             fmt: (v) => `${v.toFixed(2)}σ`,
           },
           {
@@ -762,7 +762,7 @@
             unit: '%',
             yMax: 40,
             yTicks: [0, 10, 20, 30, 40],
-            series: [{ key: 'pc1', color: LINEART.ink, dash: '', width: 3.4, label: { zh: 'PC1', en: 'PC1' } }],
+            series: [{ key: 'pc1', color: LINEART.inkBody, dash: '', width: 3.4, label: { zh: 'PC1', en: 'PC1' } }],
             fmt: (v) => `${v.toFixed(1)}%`,
           },
           {
@@ -771,9 +771,9 @@
             yMax: 0.42,
             yTicks: [0, 0.1, 0.2, 0.3, 0.4],
             series: [
-              { key: 'peer',  color: LINEART.ink,    dash: '',    width: 3.0, label: { zh: '同行 ρ', en: 'Peer ρ' } },
-              { key: 'rand',  color: LINEART.hatch,  dash: '7 5', width: 2.8, label: { zh: '随机 ρ', en: 'Rand ρ' } },
-              { key: 'delta', color: LINEART.orange, dash: '',    width: 3.8, label: { zh: 'Δρ', en: 'Δρ' } },
+              { key: 'peer',  color: LINEART.inkBody, dash: '',    width: 3.0, label: { zh: '同行 ρ', en: 'Peer ρ' } },
+              { key: 'rand',  color: '#B8AEA3',       dash: '7 5', width: 2.8, label: { zh: '随机 ρ', en: 'Rand ρ' } },
+              { key: 'delta', color: LINEART.orange,  dash: '',    width: 3.8, label: { zh: 'Δρ', en: 'Δρ' } },
             ],
             fmt: (v) => `+${v.toFixed(3)}`,
           },
@@ -836,7 +836,7 @@
           const colW = (R - L) / (DIAG_STAGES.length - 1);
           svgEl('rect', {
             x: ax - colW * 0.28, y: TOP - 10, width: colW * 0.56, height: BOT - TOP + 10,
-            fill: LINEART.orange, 'fill-opacity': 0.09,
+            fill: LINEART.orange, 'fill-opacity': 0.10,
           }, svg);
           svgEl('line', {
             x1: ax, y1: TOP - 10, x2: ax, y2: BOT,

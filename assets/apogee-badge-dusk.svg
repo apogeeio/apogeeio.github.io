@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <clipPath id="dusk-clip"><rect x="1.5" y="1.5" width="61" height="61" rx="14.5"/></clipPath>
+    <clipPath id="dusk-planet-clip"><circle cx="15" cy="54" r="32.5"/></clipPath>
+    <radialGradient id="dusk-sky" cx="78%" cy="28%" r="85%">
+      <stop offset="0%" stop-color="#4A2E23"/>
+      <stop offset="42%" stop-color="#292226"/>
+      <stop offset="80%" stop-color="#1D1A1E"/>
+      <stop offset="100%" stop-color="#171518"/>
+    </radialGradient>
+    <radialGradient id="dusk-planet" cx="72%" cy="18%" r="78%">
+      <stop offset="0%" stop-color="#C98360"/>
+      <stop offset="26%" stop-color="#8B5642"/>
+      <stop offset="56%" stop-color="#4B3835"/>
+      <stop offset="85%" stop-color="#2A2222"/>
+      <stop offset="100%" stop-color="#1E191A"/>
+    </radialGradient>
+    <linearGradient id="dusk-limb" x1="4" y1="31" x2="46" y2="57" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFAD87" stop-opacity="0.22"/>
+      <stop offset="45%" stop-color="#FF631F" stop-opacity="0.92"/>
+      <stop offset="65%" stop-color="#FFF0E0" stop-opacity="1"/>
+      <stop offset="85%" stop-color="#FF631F" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#FF631F" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="dusk-orbit" x1="6" y1="42" x2="54" y2="15" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7EAE0" stop-opacity="0.16"/>
+      <stop offset="60%" stop-color="#F7EAE0" stop-opacity="0.68"/>
+      <stop offset="100%" stop-color="#FF8C5A" stop-opacity="0.95"/>
+    </linearGradient>
+    <radialGradient id="dusk-star-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="26%" stop-color="#FF9B6B" stop-opacity="0.72"/>
+      <stop offset="60%" stop-color="#FF631F" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FF631F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#dusk-clip)">
+    <rect x="1.5" y="1.5" width="61" height="61" fill="url(#dusk-sky)"/>
+    <circle cx="11" cy="12" r="0.7" fill="#FFF7EE" fill-opacity="0.8"/>
+    <circle cx="21" cy="8.5" r="0.5" fill="#FFE6D4" fill-opacity="0.58"/>
+    <circle cx="31" cy="13.5" r="0.6" fill="#FFF7EE" fill-opacity="0.68"/>
+    <circle cx="16.5" cy="19.5" r="0.45" fill="#FFF7EE" fill-opacity="0.48"/>
+    <circle cx="41" cy="9.5" r="0.55" fill="#FFE6D4" fill-opacity="0.68"/>
+    <circle cx="54" cy="9" r="0.5" fill="#FFF7EE" fill-opacity="0.52"/>
+    <circle cx="8.5" cy="24" r="0.55" fill="#FFE6D4" fill-opacity="0.48"/>
+    <circle cx="56" cy="31" r="0.6" fill="#FFF7EE" fill-opacity="0.62"/>
+    <circle cx="52.5" cy="43" r="0.5" fill="#FFE6D4" fill-opacity="0.55"/>
+    <circle cx="57" cy="52" r="0.65" fill="#FFF7EE" fill-opacity="0.45"/>
+    <path d="M 4 40 C 13 18.5, 38 10.5, 50.5 16.8 C 57.5 20.5, 52.5 33.5, 37.5 43.5" stroke="url(#dusk-orbit)" stroke-width="0.95" stroke-linecap="round"/>
+    <circle cx="15" cy="54" r="32.5" fill="url(#dusk-planet)"/>
+    <g clip-path="url(#dusk-planet-clip)">
+      <ellipse cx="18" cy="47" rx="34" ry="15" transform="rotate(-24 18 47)" fill="none" stroke="#FFE5D4" stroke-opacity="0.18" stroke-width="3.2"/>
+      <ellipse cx="14" cy="56" rx="30" ry="12" transform="rotate(-24 14 56)" fill="none" stroke="#F2B89B" stroke-opacity="0.14" stroke-width="2.4"/>
+      <circle cx="5" cy="60" r="24" fill="#1B1617" fill-opacity="0.42"/>
+    </g>
+    <circle cx="15" cy="54" r="32.5" stroke="url(#dusk-limb)" stroke-width="1.5"/>
+    <circle cx="50.5" cy="16.8" r="9.5" fill="url(#dusk-star-glow)"/>
+    <path d="M 50.5 10.4 Q 50.5 16.8 56.9 16.8 Q 50.5 16.8 50.5 23.2 Q 50.5 16.8 44.1 16.8 Q 50.5 16.8 50.5 10.4 Z" fill="#FFFFFF"/>
+  </g>
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#4A3933" stroke-opacity="0.7" stroke-width="1"/>
+</svg>

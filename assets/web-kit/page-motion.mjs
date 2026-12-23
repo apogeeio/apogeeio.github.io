@@ -214,8 +214,8 @@ export function mountIsometricBoard(canvasEl, spec) {
 
   const SANS = '"Instrument Sans", sans-serif';
   const MONO = '"JetBrains Mono", ui-monospace, monospace';
-  const DIM = 'rgba(19,18,21,0.62)';
-  const GREY = 'rgba(19,18,21,0.5)';
+  const DIM = 'rgba(28,25,23,0.62)';
+  const GREY = 'rgba(28,25,23,0.5)';
 
   function draw(ctx, t) {
     ctx.fillStyle = LINEART.paper;
