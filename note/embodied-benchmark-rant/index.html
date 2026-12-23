@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Embodied AI Leaderboards Are Painful to Watch · Apogee</title>
+  <meta name="description" content="Lately I have been seeing a wave of RUA papers climbing leaderboards, and honestly, it is painful to watch. As an agent task requiring live interaction with an environment, embodied AI already has notoriously complex and hard-to-align experimental setups.">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-fonts-web.css">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-shell.css">
+  <link rel="stylesheet" href="/assets/site-shell.css">
+  <script type="application/json" id="post-meta">{"title": "Embodied AI Leaderboards Are Painful to Watch", "date": "2026-11-30", "author": "Apogee", "lang": "en", "section": "note", "slug": "embodied-benchmark-rant", "url": "/note/embodied-benchmark-rant/", "image": "", "description": "Lately I have been seeing a wave of RUA papers climbing leaderboards, and honestly, it is painful to watch. As an agent task requiring live interaction with an environment, embodied AI already has notoriously complex and hard-to-align experimental setups.", "counterpart": "/zh/note/embodied-benchmark-rant/"}</script>
+
+</head>
+<body data-lang="en" data-section="note" data-counterpart="/zh/note/embodied-benchmark-rant/">
+  <div id="site-header"></div>
+
+  <div class="ew-page">
+    <nav class="ew-crumb" aria-label="Breadcrumb">
+      <a href="/note/">Note</a>
+      <span>/</span>
+      <span>Embodied AI Leaderboards Are Painful to Watch</span>
+    </nav>
+
+    <header class="ew-head">
+      <div class="ew-eyebrow">
+        <span>2026-11-30 · Apogee</span>
+        <div class="ew-lang" role="group" aria-label="Language"><a href="/zh/note/embodied-benchmark-rant/" lang="zh">中文</a><a href="/note/embodied-benchmark-rant/" aria-current="page">EN</a></div>
+      </div>
+      <h1>Embodied AI Leaderboards Are Painful to Watch</h1>
+    </header>
+
+
+
+    <main class="ew-main">
+<p>Lately I have been seeing a wave of RUA papers climbing leaderboards, and honestly, it is painful to watch.</p>
+<p>As an agent task requiring live interaction with an environment, embodied AI already has notoriously complex and hard-to-align experimental setups. It is genuinely hard to draw the line between legitimate task context/experience and privileged information. Because RUA inherits the flexibility of general-purpose coding agents, it is trivially easy to stuff any extra signal you want into the harness—far easier than modifying a VLA training pipeline. As a result, the information available to the agent silently changes, and in ablations it becomes impossible to tell whether gains come from the proposed method or simply from extra side information. Worse, many papers spotlight their method while glossing over these configuration tweaks—even though the devil is almost always in the details.</p>
+<p>Take depth: pure RGB, + camera calibration, + table height, + camera pose, + DepthAnything, + ground truth. What counts as legitimate methodology, and what counts as privileged information leakage? Some argue anything beyond pure RGB is privileged; others think camera calibration and table height are harmless since you can measure them once before running a real robot; still others say RGB-D is totally fair as long as the real robot ships with a depth camera. Where to draw the line is genuinely fuzzy. But when two methods inject completely different levels of depth information and get lined up side by side to claim SOTA, the comparison is simply unfair.</p>
+<p>Take experience: bare task instructions, + task demonstrations, + summaries of demonstrations, + rollouts, + summaries of rollouts. And then the isolation boundaries for those examples and rollouts: scene-level split, different tasks in the same scene, different seeds/layouts of the same task, same vs. different embodiments. Which of these constitute a fair "training set" that does not leak into evaluation? And how do you ensure the accumulated experience truly generalizes, rather than degenerating into brittle step-by-step heuristics like "do A, then do B"?</p>
+<p>Take budgets and termination: wall-clock time limits, simulation-time limits, or robot action-budget limits; terminating immediately on success, terminating on failure, or letting the agent decide when to stop. Which setup is actually reasonable?</p>
+<p>I am writing this after reading another RUA piece today—there have already been discussions on Xiaohongshu about how some methods on benchmarks like RoboDojo alter budgets or leak privileged information. I actually think RUA is a promising direction that could bring us closer to the embodied intelligence we imagine. Still, couldn't the research be a bit more rigorous? Without fair conditions and solid benchmarks, what is the point of chasing SOTA after SOTA? Isn't it just another form of reward-hacking? Put these systems in the real world and they glitch out—good for dancing and backflips, sure, but when will they actually walk down everyday streets and enter ordinary homes?</p>
+<p>Of course, leaderboard chasing is nothing new. Just getting a quick rant off my chest.</p>
+
+    </main>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script type="module" src="/assets/site-boot.mjs"></script>
+
+</body>
+</html>

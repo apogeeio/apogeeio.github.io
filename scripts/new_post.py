@@ -12,12 +12,21 @@ import re
 import sys
 import unicodedata
 
+import html as html_mod
+import json
+from html_post import extract_post_meta, parse_html_post
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SITE_CHROME_JS = REPO_ROOT / "assets" / "site-chrome.js"
+POSTS_JSON = REPO_ROOT / "assets" / "posts.json"
 TEMPLATES_DIR = REPO_ROOT / "templates" / "posts"
 
 SECTIONS = ("blog", "note")
+LEGACY_REDIRECT_SLUGS = {"first-post", "ape-and-rpe"}
 LEGACY_HTML_SLUGS = {"wsp-1", "pixelbench", "blindtest"}
+LOCAL_REF_RE = re.compile(
+    r'<(?:img|script|link|video|source)\b[^>]*\b(?:src|href|poster)=["\']([^"\']+)["\']',
+    re.IGNORECASE,
+)
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 KNOWN_ROUTES_RE = re.compile(
@@ -260,7 +269,7 @@ def parse_frontmatter(text: str) -> tuple[str | None, dict[str, str], str]:
 
 
 def discover_bilingual_routes() -> set[str]:
-    """Find all '<section>/<slug>' pairs that have both English and Chinese index.qmd."""
+    """Find all '<section>/<slug>' pairs that have both English and Chinese index.html posts."""
     routes: set[str] = set()
     for section in SECTIONS:
         en_dir = REPO_ROOT / section
@@ -268,60 +277,178 @@ def discover_bilingual_routes() -> set[str]:
         if not en_dir.is_dir() or not zh_dir.is_dir():
             continue
         for entry in en_dir.iterdir():
-            if not entry.is_dir():
+            if not entry.is_dir() or entry.name in LEGACY_REDIRECT_SLUGS:
                 continue
             slug = entry.name
-            if (entry / "index.qmd").is_file() and (zh_dir / slug / "index.qmd").is_file():
-                routes.add(f"{section}/{slug}")
+            if (entry / "index.html").is_file() and (zh_dir / slug / "index.html").is_file():
+                en_meta = extract_post_meta((entry / "index.html").read_text(encoding="utf-8"))
+                zh_meta = extract_post_meta((zh_dir / slug / "index.html").read_text(encoding="utf-8"))
+                if en_meta and zh_meta:
+                    routes.add(f"{section}/{slug}")
     return routes
 
 
-def read_known_routes() -> list[str]:
-    """Read current knownBilingualPaths entries from assets/site-chrome.js."""
-    js_text = SITE_CHROME_JS.read_text(encoding="utf-8")
-    match = KNOWN_ROUTES_RE.search(js_text)
-    if not match:
-        raise RuntimeError(f"Could not locate knownBilingualPaths in {SITE_CHROME_JS}")
-    return re.findall(r"['\"]([^'\"]+)['\"]", match.group(2))
+def _index_shell(lang: str, section: str, title: str, counterpart: str, body_inner: str, description: str = "") -> str:
+    meta_d = f'\n  <meta name="description" content="{html_mod.escape(description, quote=True)}">' if description else ""
+    return f"""<!doctype html>
+<html lang="{lang}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{html_mod.escape(title)}</title>{meta_d}
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-fonts-web.css">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-shell.css">
+  <link rel="stylesheet" href="/assets/site-shell.css">
+</head>
+<body data-lang="{lang}" data-section="{section}" data-counterpart="{counterpart}">
+  <div id="site-header"></div>
+
+  <div class="ew-page-wide">
+{body_inner}
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script type="module" src="/assets/site-boot.mjs"></script>
+</body>
+</html>
+"""
 
 
-def compute_synced_routes(current: list[str], target: set[str], prune: bool) -> list[str]:
-    """Compute updated route list preserving section order cleanly."""
-    keep_pool = set(current) | target if not prune else target
+def rebuild_indexes() -> int:
+    """Scan all article HTML files with post-meta, write assets/posts.json and rebuild 6 index pages."""
+    all_posts: list[dict] = []
+    for p in collect_post_files([]):
+        meta = extract_post_meta(p.read_text(encoding="utf-8"))
+        if not meta:
+            continue
+        all_posts.append(meta)
+    all_posts.sort(key=lambda x: (x.get("date", ""), x.get("slug", "")), reverse=True)
+    POSTS_JSON.write_text(json.dumps(all_posts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    blogs = [r for r in current if r.startswith("blog/") and r in keep_pool]
-    blogs.extend(sorted(r for r in target if r.startswith("blog/") and r not in blogs))
+    for lang in ("en", "zh"):
+        is_zh = lang == "zh"
+        blogs = [p for p in all_posts if p["lang"] == lang and p["section"] == "blog"]
+        notes = [p for p in all_posts if p["lang"] == lang and p["section"] == "note"]
+        if not blogs:
+            continue
 
-    notes = [r for r in current if r.startswith("note/") and r in keep_pool]
-    notes.extend(sorted(r for r in target if r.startswith("note/") and r not in notes))
+        main_b = blogs[0]
+        side_b = blogs[1:3]
+        rest_b = blogs[3:]
+        side_html = "\n".join(
+            f"""          <article class="ew-bento-card">
+            <a class="ew-bento-media" href="{b['url']}" aria-hidden="true" tabindex="-1">
+              <img src="{b['image']}" alt="" loading="lazy">
+            </a>
+            <time class="ew-bento-meta">{b['date']}</time>
+            <h3 class="ew-bento-title"><a href="{b['url']}">{html_mod.escape(b['title'])}</a></h3>
+          </article>"""
+            for b in side_b
+        )
+        rest_html = "\n".join(
+            f"""        <li>
+          <time class="ew-home-rest-date">{b['date']}</time>
+          <a class="ew-home-rest-title" href="{b['url']}">{html_mod.escape(b['title'])}</a>
+        </li>"""
+            for b in rest_b
+        )
+        lede = "Apogee — 轨道上距离地球最远的点。创造远行之物。" if is_zh else "Apogee — the point in orbit farthest from Earth. Building things that reach further."
+        home_body = f"""    <section class="ew-home-hero">
+      <div class="ew-home-title-row">
+        <img class="ew-home-mark" src="/assets/apogee-mark.svg" alt="" aria-hidden="true">
+        <h1>{"远地点 / Apogee" if is_zh else "Apogee"}</h1>
+      </div>
+      <p class="ew-home-lede">{html_mod.escape(lede)}</p>
+      <nav class="ew-home-dock" aria-label="Links">
+        <a class="ew-dock-link" href="https://github.com/apogeeio" rel="noopener noreferrer"><img src="/assets/home-icons/github.svg" alt=""><span>GitHub</span></a>
+        <a class="ew-dock-link" href="https://www.zhihu.com/people/4mnlmy-5" rel="noopener noreferrer"><img src="/assets/home-icons/zhihu.svg" alt=""><span>{"知乎" if is_zh else "Zhihu"}</span></a>
+        <a class="ew-dock-link" href="https://www.xiaohongshu.com/user/profile/6563e1b5000000000403a5f2" rel="noopener noreferrer"><img src="/assets/home-icons/xiaohongshu.svg" alt=""><span>{"小红书" if is_zh else "Xiaohongshu"}</span></a>
+      </nav>
+    </section>
 
-    others = [r for r in current if not r.startswith(("blog/", "note/")) and r in keep_pool]
-    return blogs + notes + others
+    <section class="ew-home-section" aria-labelledby="home-blog-heading">
+      <div class="ew-section-head">
+        <h2 id="home-blog-heading">{"博客" if is_zh else "Blog"}</h2>
+        <a class="ew-section-more" href="{"/zh/blog/" if is_zh else "/blog/"}">{"全部博客 →" if is_zh else "All posts →"}</a>
+      </div>
+      <div class="ew-bento">
+        <article class="ew-bento-card ew-bento-main">
+          <a class="ew-bento-media" href="{main_b['url']}" aria-hidden="true" tabindex="-1">
+            <img src="{main_b['image']}" alt="" loading="eager">
+          </a>
+          <time class="ew-bento-meta">{main_b['date']}</time>
+          <h3 class="ew-bento-title"><a href="{main_b['url']}">{html_mod.escape(main_b['title'])}</a></h3>
+          <p class="ew-bento-desc">{html_mod.escape(main_b.get('description', ''))}</p>
+        </article>
+        <div class="ew-bento-side">
+{side_html}
+        </div>
+      </div>
+      <ul class="ew-home-rest">
+{rest_html}
+      </ul>
+    </section>"""
+        (REPO_ROOT / ("zh/index.html" if is_zh else "index.html")).write_text(
+            _index_shell(lang, "home", "远地点 / Apogee" if is_zh else "Apogee", "/" if is_zh else "/zh/", home_body, lede),
+            encoding="utf-8",
+        )
 
+        cards_html = "\n".join(
+            f"""      <li class="ew-blog-card">
+        <a class="ew-blog-card-link" href="{b['url']}">
+          <div class="ew-blog-figure">
+            <img src="{b['image']}" alt="" loading="lazy">
+          </div>
+          <p class="ew-blog-meta">{b['date']}</p>
+          <h2 class="ew-blog-title">{html_mod.escape(b['title'])}</h2>
+        </a>
+      </li>"""
+            for b in blogs
+        )
+        blog_lede = "长篇技术笔记、实验记录与评测思考。" if is_zh else "Long-form technical notes, experiments, and benchmarks."
+        blog_body = f"""    <header class="ew-list-head">
+      <h1>{"博客" if is_zh else "Blog"}</h1>
+      <p class="ew-list-lede">{blog_lede}</p>
+    </header>
+    <ul class="ew-blog-list">
+{cards_html}
+    </ul>"""
+        (REPO_ROOT / ("zh/blog/index.html" if is_zh else "blog/index.html")).write_text(
+            _index_shell(lang, "blog", "博客 · Apogee" if is_zh else "Blog · Apogee", "/blog/" if is_zh else "/zh/blog/", blog_body, blog_lede),
+            encoding="utf-8",
+        )
 
-def write_known_routes(routes: list[str]) -> bool:
-    """Write routes to knownBilingualPaths in assets/site-chrome.js; return True if changed."""
-    js_text = SITE_CHROME_JS.read_text(encoding="utf-8")
-    match = KNOWN_ROUTES_RE.search(js_text)
-    if not match:
-        raise RuntimeError(f"Could not locate knownBilingualPaths in {SITE_CHROME_JS}")
-
-    formatted = ",\n".join(f"    '{r}'" for r in routes)
-    updated = (
-        js_text[: match.start()]
-        + match.group(1)
-        + formatted
-        + match.group(3)
-        + js_text[match.end() :]
-    )
-    if updated == js_text:
-        return False
-    SITE_CHROME_JS.write_text(updated, encoding="utf-8")
-    return True
+        notes_html = "\n".join(
+            f"""      <li class="ew-note-item">
+        <a class="ew-note-link" href="{n['url']}">
+          <time class="ew-note-date">{n['date']}</time>
+          <div>
+            <h2 class="ew-note-title">{html_mod.escape(n['title'])}</h2>
+            <p class="ew-note-excerpt">{html_mod.escape(n.get('description', ''))}</p>
+          </div>
+        </a>
+      </li>"""
+            for n in notes
+        )
+        note_lede = "短篇想法与随记。" if is_zh else "Short thoughts and notes."
+        note_body = f"""    <header class="ew-list-head">
+      <h1>{"随笔" if is_zh else "Note"}</h1>
+      <p class="ew-list-lede">{note_lede}</p>
+    </header>
+    <ul class="ew-note-list">
+{notes_html}
+    </ul>"""
+        (REPO_ROOT / ("zh/note/index.html" if is_zh else "note/index.html")).write_text(
+            _index_shell(lang, "note", "随笔 · Apogee" if is_zh else "Note · Apogee", "/note/" if is_zh else "/zh/note/", note_body, note_lede),
+            encoding="utf-8",
+        )
+    return len(all_posts)
 
 
 def resolve_local_asset(raw_target: str, post_file: Path) -> Path | None:
-    """Resolve local image target path relative to repo root or post directory; None for remote URLs."""
+    """Resolve local asset target relative to repo root or post directory; None for remote URLs."""
     target = raw_target.strip()
     if target.startswith("<") and ">" in target:
         target = target[1 : target.index(">")].strip()
@@ -329,7 +456,7 @@ def resolve_local_asset(raw_target: str, post_file: Path) -> Path | None:
         target = re.split(r"\s+", target, maxsplit=1)[0]
 
     target = target.split("#", 1)[0].split("?", 1)[0].strip()
-    if not target or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", target) or target.startswith("data:"):
+    if not target or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", target) or target.startswith(("data:", "#")):
         return None
     if target.startswith("/"):
         return REPO_ROOT / target.lstrip("/")
@@ -337,11 +464,11 @@ def resolve_local_asset(raw_target: str, post_file: Path) -> Path | None:
 
 
 def cmd_create(args: argparse.Namespace) -> int:
-    """Scaffold new Blog or Note post(s) from templates/posts/."""
+    """Scaffold new zero-framework HTML Blog or Note post(s) from templates/posts/."""
     section = args.section
     slug = args.slug
     if not SLUG_RE.match(slug):
-        print(f"ERROR: Invalid slug '{slug}'. Use lowercase kebab-case matching ^[a-z0-9]+(?:-[a-z0-9]+)*$.", file=sys.stderr)
+        print(f"ERROR: Invalid slug '{slug}'. Use lowercase kebab-case.", file=sys.stderr)
         return 1
 
     post_date = args.date or dt_date.today().isoformat()
@@ -350,73 +477,90 @@ def cmd_create(args: argparse.Namespace) -> int:
         return 1
 
     langs = ["zh", "en"] if args.lang == "both" else [args.lang]
-    targets: list[tuple[str, Path, Path, str]] = []
+    en_exists = ("en" in langs) or (post_dir(section, slug, "en") / "index.html").is_file()
+    zh_exists = ("zh" in langs) or (post_dir(section, slug, "zh") / "index.html").is_file()
+    is_bilingual = en_exists and zh_exists
 
+    targets = []
     for lang in langs:
         dest_dir = post_dir(section, slug, lang)
-        dest_file = dest_dir / "index.qmd"
+        dest_file = dest_dir / "index.html"
         if dest_file.exists():
             print(f"ERROR: Target already exists: {dest_file.relative_to(REPO_ROOT)}", file=sys.stderr)
             return 1
-
-        tpl_path = TEMPLATES_DIR / f"{section}-{lang}.qmd"
+        tpl_path = TEMPLATES_DIR / f"{section}-{lang}.html"
         if not tpl_path.is_file():
             print(f"ERROR: Missing template file: {tpl_path.relative_to(REPO_ROOT)}", file=sys.stderr)
             return 1
-
         title = (args.title_zh if lang == "zh" else args.title_en) or slug
+        url_path = f"/zh/{section}/{slug}/" if lang == "zh" else f"/{section}/{slug}/"
+        counterpart = (f"/{section}/{slug}/" if lang == "zh" else f"/zh/{section}/{slug}/") if is_bilingual else (f"/{section}/" if lang == "zh" else f"/zh/{section}/")
+        lang_pill = ""
+        if is_bilingual:
+            zh_url = f"/zh/{section}/{slug}/"
+            en_url = f"/{section}/{slug}/"
+            zh_attr = ' aria-current="page"' if lang == "zh" else ' lang="zh"'
+            en_attr = ' aria-current="page"' if lang == "en" else ' lang="en"'
+            lang_pill = (
+                '<div class="ew-lang" role="group" aria-label="Language">'
+                f'<a href="{zh_url}"{zh_attr}>中文</a>'
+                f'<a href="{en_url}"{en_attr}>EN</a>'
+                "</div>"
+            )
+        meta = {
+            "title": title,
+            "date": post_date,
+            "author": "Apogee",
+            "lang": lang,
+            "section": section,
+            "slug": slug,
+            "url": url_path,
+            "image": "",
+            "description": "",
+            "counterpart": counterpart,
+        }
         rendered = (
             tpl_path.read_text(encoding="utf-8")
-            .replace("{{TITLE}}", yaml_escape(title))
-            .replace("{{DATE}}", post_date)
+            .replace("__TITLE__", html_mod.escape(title))
+            .replace("__DATE__", post_date)
+            .replace("__DESCRIPTION__", "")
+            .replace("__COUNTERPART__", counterpart)
+            .replace("__LANG_PILL__", lang_pill)
+            .replace("__META_JSON__", json.dumps(meta, ensure_ascii=False))
         )
-        targets.append((lang, dest_dir, dest_file, rendered))
-
-    route = f"{section}/{slug}"
-    en_will_exist = ("en" in langs) or (post_dir(section, slug, "en") / "index.qmd").is_file()
-    zh_will_exist = ("zh" in langs) or (post_dir(section, slug, "zh") / "index.qmd").is_file()
-    becomes_bilingual = en_will_exist and zh_will_exist
-    current_routes = read_known_routes()
-    would_add_route = becomes_bilingual and route not in current_routes
+        targets.append((dest_dir, dest_file, rendered))
 
     if args.dry_run:
-        print("[dry-run] Would create:")
-        for _, dest_dir, dest_file, _ in targets:
-            print(f"  - {dest_file.relative_to(REPO_ROOT)}")
-            if section == "blog":
-                print(f"  - {(dest_dir / 'assets').relative_to(REPO_ROOT)}/")
-        if would_add_route:
-            print(f"[dry-run] Would add '{route}' to knownBilingualPaths in {SITE_CHROME_JS.relative_to(REPO_ROOT)}")
-        elif becomes_bilingual:
-            print(f"[dry-run] Route '{route}' already in knownBilingualPaths")
+        for _, dest_file, _ in targets:
+            print(f"[dry-run] Would create {dest_file.relative_to(REPO_ROOT)}")
         return 0
 
-    for _, dest_dir, dest_file, content in targets:
+    for dest_dir, dest_file, content in targets:
         dest_dir.mkdir(parents=True, exist_ok=True)
         if section == "blog":
             (dest_dir / "assets").mkdir(exist_ok=True)
         dest_file.write_text(content, encoding="utf-8")
         print(f"Created {dest_file.relative_to(REPO_ROOT)}")
 
-    if would_add_route:
-        next_routes = compute_synced_routes(current_routes, set(current_routes) | {route}, prune=False)
-        write_known_routes(next_routes)
-        print(f"Updated {SITE_CHROME_JS.relative_to(REPO_ROOT)}: added '{route}' to knownBilingualPaths")
-
+    count = rebuild_indexes()
+    print(f"Rebuilt assets/posts.json and 6 static index pages ({count} posts).")
     return 0
 
 
 def collect_post_files(raw_paths: list[str]) -> list[Path]:
-    """Collect post index.qmd files to validate."""
+    """Collect zero-framework post index.html files (excluding redirect stubs)."""
     if not raw_paths:
         files: list[Path] = []
         for pattern in (
-            "blog/*/index.qmd",
-            "zh/blog/*/index.qmd",
-            "note/*/index.qmd",
-            "zh/note/*/index.qmd",
+            "blog/*/index.html",
+            "zh/blog/*/index.html",
+            "note/*/index.html",
+            "zh/note/*/index.html",
         ):
-            files.extend(sorted(REPO_ROOT.glob(pattern)))
+            for p in sorted(REPO_ROOT.glob(pattern)):
+                if p.parent.name in LEGACY_REDIRECT_SLUGS:
+                    continue
+                files.append(p)
         return files
 
     collected: list[Path] = []
@@ -425,7 +569,7 @@ def collect_post_files(raw_paths: list[str]) -> list[Path]:
         if not p.is_absolute():
             p = (REPO_ROOT / p).resolve()
         if p.is_dir():
-            p = p / "index.qmd"
+            p = p / "index.html"
         if p.is_file():
             collected.append(p)
         else:
@@ -434,93 +578,60 @@ def collect_post_files(raw_paths: list[str]) -> list[Path]:
 
 
 def validate_post(post_file: Path) -> tuple[list[str], list[str]]:
-    """Validate a single post .qmd file; return (errors, warnings)."""
+    """Validate a single zero-framework HTML post; return (errors, warnings)."""
     errors: list[str] = []
     warnings: list[str] = []
     rel = post_file.relative_to(REPO_ROOT).as_posix() if post_file.is_relative_to(REPO_ROOT) else str(post_file)
-    slug = post_file.parent.name
     section = post_file.parent.parent.name
     text = post_file.read_text(encoding="utf-8")
 
-    raw_fm, fields, body = parse_frontmatter(text)
-    if raw_fm is None:
-        errors.append(f"{rel}: Missing YAML frontmatter block")
-        return errors, warnings
+    try:
+        meta = extract_post_meta(text)
+    except json.JSONDecodeError as exc:
+        return [f"{rel}: Invalid post-meta JSON: {exc}"], warnings
+    if not meta:
+        return [f"{rel}: Missing <script id=\"post-meta\"> JSON block"], warnings
 
-    if not fields.get("title"):
-        errors.append(f"{rel}: Missing or empty 'title' in frontmatter")
-    post_date = fields.get("date", "")
-    if not post_date:
-        errors.append(f"{rel}: Missing 'date' in frontmatter")
-    elif not DATE_RE.match(post_date):
-        errors.append(f"{rel}: Invalid 'date' ({post_date!r}); expected YYYY-MM-DD")
+    if not meta.get("title"):
+        errors.append(f"{rel}: Missing or empty 'title' in post-meta")
+    post_date = meta.get("date", "")
+    if not post_date or not DATE_RE.match(post_date):
+        errors.append(f"{rel}: Invalid or missing 'date' ({post_date!r}); expected YYYY-MM-DD")
 
-    if section == "blog" and not fields.get("image"):
-        warnings.append(f"{rel}: Blog post has no active 'image' field in frontmatter")
-    if section == "note" and not fields.get("description"):
-        warnings.append(f"{rel}: Note post has empty or missing 'description' (should excerpt opening sentences)")
-
-    image_val = fields.get("image", "")
-    if image_val:
-        resolved = resolve_local_asset(image_val, post_file)
+    if section == "blog" and not meta.get("image"):
+        warnings.append(f"{rel}: Blog post has no 'image' field in post-meta")
+    if meta.get("image"):
+        resolved = resolve_local_asset(meta["image"], post_file)
         if resolved is not None and not resolved.is_file():
-            errors.append(f"{rel}: Frontmatter image not found on disk: {image_val}")
+            errors.append(f"{rel}: post-meta image not found on disk: {meta['image']}")
 
-    clean_body = strip_fenced_and_comments(body)
+    if "/__web-kit/" in text or "/__katex/" in text:
+        errors.append(f"{rel}: Contains dev-server route (/__web-kit/ or /__katex/)")
 
-    for match in MD_IMAGE_RE.finditer(clean_body):
-        img_target = match.group(1)
-        resolved = resolve_local_asset(img_target, post_file)
-        if resolved is not None and not resolved.is_file():
-            errors.append(f"{rel}: Missing Markdown image asset: {img_target}")
+    for match in LOCAL_REF_RE.finditer(text):
+        target = match.group(1)
+        if "${" in target:
+            continue
+        resolved = resolve_local_asset(target, post_file)
+        if resolved is not None and not resolved.exists():
+            errors.append(f"{rel}: Missing local asset reference: {target}")
 
-    for match in HTML_IMG_SRC_RE.finditer(clean_body):
-        img_target = match.group(1)
-        resolved = resolve_local_asset(img_target, post_file)
-        if resolved is not None and not resolved.is_file():
-            errors.append(f"{rel}: Missing HTML <img> asset: {img_target}")
-
-    consecutive_dashes = 0
-    for line in clean_body.splitlines():
-        if re.match(r"^\s*---\s*$", line):
-            consecutive_dashes += 1
-            if consecutive_dashes >= 2:
-                errors.append(
-                    f"{rel}: Found multi-platform divider ('---' repeated) in website .qmd body; strip Obsidian split markers"
-                )
-                break
-        else:
-            consecutive_dashes = 0
-
-    clean_body_no_inline_code = re.sub(r"`+[^`\n]+`+", "", clean_body)
-    full_clean = raw_fm + "\n" + clean_body_no_inline_code
-    uses_legacy_css = "article.css" in full_clean
-    uses_post_body = bool(POST_BODY_RE.search(clean_body_no_inline_code))
-    if uses_legacy_css or uses_post_body:
-        what = " & ".join(
-            label
-            for flag, label in (
-                (uses_legacy_css, "article.css"),
-                (uses_post_body, '<div class="post-body">'),
-            )
-            if flag
-        )
-        msg = f"{rel}: Uses legacy {what}"
-        if slug in LEGACY_HTML_SLUGS:
-            warnings.append(f"{msg} (grandfathered legacy post)")
-        else:
-            errors.append(f"{msg}; new articles must use pure Quarto Markdown per DESIGN.md")
+    cp = meta.get("counterpart", "")
+    if cp:
+        cp_file = REPO_ROOT / cp.lstrip("/") / "index.html"
+        if not cp_file.is_file():
+            errors.append(f"{rel}: counterpart target missing on disk: {cp}")
 
     return errors, warnings
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    """Validate post files and bilingual route sync."""
+    """Validate HTML posts, local assets, bilingual counterparts, and posts.json sync."""
     files = collect_post_files(args.paths)
     if args.paths and len(files) != len(args.paths):
         return 1
     if args.obsidian and len(files) != 1:
-        print("ERROR --obsidian requires exactly one QMD post.", file=sys.stderr)
+        print("ERROR --obsidian requires exactly one HTML post.", file=sys.stderr)
         return 1
 
     all_errors: list[str] = []
@@ -537,64 +648,46 @@ def cmd_check(args: argparse.Namespace) -> int:
             except OSError as error:
                 all_errors.append(str(error))
             else:
-                all_errors.extend(fidelity_errors(source, source_text, post_file, post_file.read_text(encoding="utf-8")))
+                raw_html = post_file.read_text(encoding="utf-8")
+                _, body_md = parse_html_post(raw_html)
+                all_errors.extend(fidelity_errors(source, source_text, post_file, body_md))
 
     if not args.paths:
-        disk_routes = discover_bilingual_routes()
-        known_routes = set(read_known_routes())
-        for missing in sorted(disk_routes - known_routes):
-            all_errors.append(
-                f"assets/site-chrome.js: Bilingual route '{missing}' missing from knownBilingualPaths (run `python3 scripts/new_post.py sync-routes --write`)"
-            )
-        for stale in sorted(known_routes - disk_routes):
-            all_warnings.append(
-                f"assets/site-chrome.js: knownBilingualPaths entry '{stale}' has no matching EN+ZH index.qmd pair"
-            )
+        if not POSTS_JSON.is_file():
+            all_errors.append("assets/posts.json is missing (run `python3 scripts/new_post.py rebuild-index`)")
+        else:
+            indexed = json.loads(POSTS_JSON.read_text(encoding="utf-8"))
+            disk_urls = {
+                extract_post_meta(p.read_text(encoding="utf-8")).get("url")
+                for p in files
+            }
+            indexed_urls = {item.get("url") for item in indexed}
+            if disk_urls != indexed_urls:
+                all_errors.append(f"assets/posts.json out of sync with disk posts (missing={disk_urls - indexed_urls}, extra={indexed_urls - disk_urls})")
 
     for warn in all_warnings:
         print(f"WARN  {warn}")
     for err in all_errors:
         print(f"ERROR {err}")
 
-    print(
-        f"Checked {len(files)} post(s): {len(all_errors)} error(s), {len(all_warnings)} warning(s)."
-    )
+    print(f"Checked {len(files)} post(s): {len(all_errors)} error(s), {len(all_warnings)} warning(s).")
     return 1 if all_errors else 0
 
 
-def cmd_sync_routes(args: argparse.Namespace) -> int:
-    """Inspect or synchronize knownBilingualPaths in assets/site-chrome.js."""
-    current = read_known_routes()
-    disk = discover_bilingual_routes()
-    missing = sorted(disk - set(current))
-    stale = sorted(set(current) - disk)
-
-    if not missing and not stale:
-        print(f"knownBilingualPaths is already in sync ({len(current)} bilingual routes).")
-        return 0
-
-    for item in missing:
-        print(f"ADD   {item}")
-    for item in stale:
-        print(f"DROP  {item}")
-
-    if args.write:
-        next_routes = compute_synced_routes(current, disk, prune=True)
-        write_known_routes(next_routes)
-        print(f"Updated {SITE_CHROME_JS.relative_to(REPO_ROOT)} ({len(next_routes)} bilingual routes).")
-    else:
-        print("Dry check only. Re-run with `--write` to update assets/site-chrome.js.")
+def cmd_rebuild_index(_args: argparse.Namespace) -> int:
+    count = rebuild_indexes()
+    print(f"Rebuilt assets/posts.json and 6 static index pages ({count} posts).")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Build CLI argument parser."""
-    parser = argparse.ArgumentParser(description="Apogee Blog & Note scaffolding and style validator.")
+    parser = argparse.ArgumentParser(description="Apogee zero-framework Blog & Note scaffolding and validator.")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    create_p = subparsers.add_parser("create", help="Create new Blog or Note skeleton(s) from templates/posts/.")
+    create_p = subparsers.add_parser("create", help="Create new Blog or Note HTML skeleton(s) from templates/posts/.")
     create_p.add_argument("section", choices=SECTIONS, help="Target section: blog or note.")
-    create_p.add_argument("slug", help="URL slug in lowercase kebab-case (e.g. visual-sparsity).")
+    create_p.add_argument("slug", help="URL slug in lowercase kebab-case.")
     create_p.add_argument("--title-zh", help="Chinese article title.")
     create_p.add_argument("--title-en", help="English article title.")
     create_p.add_argument("--date", help="Publish date YYYY-MM-DD (default: today).")
@@ -602,14 +695,13 @@ def build_parser() -> argparse.ArgumentParser:
     create_p.add_argument("--dry-run", action="store_true", help="Print actions without writing files.")
     create_p.set_defaults(func=cmd_create)
 
-    check_p = subparsers.add_parser("check", help="Validate posts against DESIGN.md rules and route sync.")
+    check_p = subparsers.add_parser("check", help="Validate HTML posts, assets, counterparts, and posts.json.")
     check_p.add_argument("paths", nargs="*", help="Optional post file or directory paths to check.")
-    check_p.add_argument("--obsidian", type=Path, help="Compare one QMD post with its Obsidian source.")
+    check_p.add_argument("--obsidian", type=Path, help="Compare one post with its Obsidian source.")
     check_p.set_defaults(func=cmd_check)
 
-    sync_p = subparsers.add_parser("sync-routes", help="Diff or sync knownBilingualPaths in assets/site-chrome.js.")
-    sync_p.add_argument("--write", action="store_true", help="Write synced routes back to assets/site-chrome.js.")
-    sync_p.set_defaults(func=cmd_sync_routes)
+    rebuild_p = subparsers.add_parser("rebuild-index", help="Rebuild assets/posts.json and the 6 static index pages.")
+    rebuild_p.set_defaults(func=cmd_rebuild_index)
 
     return parser
 

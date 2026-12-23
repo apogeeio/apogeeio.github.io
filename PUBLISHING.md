@@ -5,15 +5,18 @@ Obsidian 原稿保真、`---` 分隔语义、`L3/L2/L1` 展示面规则及知乎
 ## 常用命令
 
 ```bash
-# 创建双语骨架并同步 knownBilingualPaths
+# 本地静态预览（零构建）
+python3 -m http.server 4173 --bind 127.0.0.1
+
+# 创建双语 HTML 骨架并刷新 assets/posts.json 与 6 个索引页
 python3 scripts/new_post.py create blog <slug> --title-zh "中文标题" --title-en "English Title"
 
-# 校验文章、资源、双语路由及与 Obsidian 原稿的文本一致性
+# 校验文章元数据、本地资源、双语对应关系（及可选 Obsidian 原稿一致性）
 python3 scripts/new_post.py check
-python3 scripts/new_post.py check zh/blog/<slug>/index.qmd --obsidian "<draft.md>"
+python3 scripts/new_post.py check zh/blog/<slug>/index.html --obsidian "<draft.md>"
 
 # 导出知乎（Markdown / HTML / DOCX）与小红书（note.md / PNG 卡片 / 拼图预览）
-python3 scripts/export_platforms.py zh/blog/<slug>/index.qmd --obsidian "<draft.md>"
+python3 scripts/export_platforms.py zh/blog/<slug>/index.html --obsidian "<draft.md>"
 node tools/render-xhs.mjs "<note.md>" "<cards-dir>"
 ```
 

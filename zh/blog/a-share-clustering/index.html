@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A股大盘可视化 · Apogee</title>
+  <meta name="description" content="对于 A 股市场包括日线在内的各项指标，我们将其作为一个数据挖掘任务来看待，采用了各种清洗、预处理、降维、可视化的工作，进行各个股票之间相似度比较和聚类的操作，得到了一些有趣的结论。">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-fonts-web.css">
+  <link rel="stylesheet" href="/assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-shell.css">
+  <link rel="stylesheet" href="/assets/site-shell.css">
+  <script type="application/json" id="post-meta">{"title": "A股大盘可视化", "date": "2026-12-08", "author": "Apogee", "lang": "zh", "section": "blog", "slug": "a-share-clustering", "image": "/zh/blog/a-share-clustering/assets/a_share_pool_a_x_price.png", "description": "对于 A 股市场包括日线在内的各项指标，我们将其作为一个数据挖掘任务来看待，采用了各种清洗、预处理、降维、可视化的工作，进行各个股票之间相似度比较和聚类的操作，得到了一些有趣的结论。", "counterpart": "/blog/a-share-clustering/", "url": "/zh/blog/a-share-clustering/"}</script>
+  <script defer src="/assets/vendor/katex/katex.min.js"></script>
+  <script defer src="/assets/vendor/katex/contrib/auto-render.min.js"></script>
+  <style>
+    /* Minimal article-specific viewport geometry for the 5×6 heatmap explorer */
+    .ashare-matrix {
+      --mx-gutter-w: 122px;
+      --mx-plot-h: 264px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ashare-matrix .ew-kpi {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1.45fr);
+    }
+    .ashare-matrix .ew-kpi-item dd {
+      white-space: nowrap;
+    }
+    .ashare-scale {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--ew-font-mono);
+      font-size: 11px;
+      color: var(--ew-ink-3);
+    }
+    .ashare-scale-title {
+      font-family: var(--ew-font-sans);
+      color: var(--ew-ink-2);
+      font-weight: 500;
+    }
+    .ashare-scale-bar {
+      display: inline-block;
+      width: 88px;
+      height: 7px;
+      border-radius: 1px;
+      background: linear-gradient(90deg, #0E6B53 0%, #5BAE94 25%, #F5F5F2 50%, #E0705E 75%, #AC1F23 100%);
+      box-shadow: inset 0 0 0 1px rgba(19, 18, 21, 0.14);
+    }
+    .ashare-plot-head {
+      display: grid;
+      grid-template-columns: var(--mx-gutter-w) minmax(0, 1fr);
+      gap: 12px;
+      align-items: end;
+      height: 20px;
+      margin-bottom: 4px;
+    }
+    .ashare-axis-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ew-ink-2);
+      text-align: right;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ashare-pin-track {
+      position: relative;
+      height: 20px;
+    }
+    .ashare-pin {
+      position: absolute;
+      bottom: 0;
+      height: 12px;
+      border-left: 1.5px solid var(--ew-la-orange);
+      pointer-events: none;
+    }
+    .ashare-pin span {
+      position: absolute;
+      left: 5px;
+      bottom: 1px;
+      font-family: var(--ew-font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--ew-la-orange);
+      white-space: nowrap;
+    }
+    .ashare-plot-body {
+      display: grid;
+      grid-template-columns: var(--mx-gutter-w) minmax(0, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+    .ashare-gutter {
+      position: relative;
+      height: var(--mx-plot-h);
+    }
+    .ashare-y-tag {
+      position: absolute;
+      right: 0;
+      transform: translateY(-50%);
+      text-align: right;
+      line-height: 1.18;
+      white-space: nowrap;
+    }
+    .ashare-y-tag b {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ew-ink);
+    }
+    .ashare-y-tag span {
+      display: block;
+      font-family: var(--ew-font-mono);
+      font-size: 10px;
+      color: var(--ew-ink-3);
+    }
+    .ashare-y-tag.is-compact {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--ew-ink-2);
+    }
+    .ashare-canvas-box {
+      position: relative;
+      width: 100%;
+      height: var(--mx-plot-h);
+      border-top: 1px solid var(--ew-rule-2);
+      border-bottom: 1px solid var(--ew-rule);
+      cursor: crosshair;
+      user-select: none;
+      overflow: hidden;
+      background: var(--ew-paper-2);
+    }
+    .ashare-canvas-box img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      object-fit: fill;
+    }
+    .ashare-slice {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1.6px;
+      background: rgba(255, 255, 255, 0.92);
+      pointer-events: none;
+    }
+    .ashare-cursor {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--ew-la-ink);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .ashare-cursor[hidden] { display: none; }
+    .ashare-x-axis {
+      display: grid;
+      grid-template-columns: var(--mx-gutter-w) minmax(0, 1fr);
+      gap: 12px;
+      margin-top: 5px;
+    }
+    .ashare-x-ticks {
+      position: relative;
+      height: 16px;
+    }
+    .ashare-x-tick {
+      position: absolute;
+      top: 0;
+      font-family: var(--ew-font-mono);
+      font-size: 10.5px;
+      color: var(--ew-ink-3);
+      white-space: nowrap;
+    }
+    .ashare-x-tick.is-left { transform: none; }
+    .ashare-x-tick.is-center { transform: translateX(-50%); }
+    .ashare-x-tick.is-right { transform: translateX(-100%); }
+    .ashare-meta-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 12px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid var(--ew-rule-2);
+      font-size: 12px;
+      color: var(--ew-ink-3);
+    }
+    .ashare-meta-foot strong {
+      color: var(--ew-ink-2);
+      font-weight: 600;
+    }
+    .ashare-meta-readout {
+      font-family: var(--ew-font-mono);
+      font-size: 11.5px;
+    }
+    .ew-viz > svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .ashare-diag-hit {
+      cursor: pointer;
+    }
+    .ashare-fig-title {
+      margin: 0 0 12px;
+      font-family: var(--ew-font-display);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--ew-la-ink);
+    }
+    .ew-viz figcaption {
+      margin-top: 10px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ew-ink-3);
+    }
+    .ew-viz .ew-fig-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+    .ew-table-note {
+      margin: 10px 0 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ew-ink-3);
+    }
+    @media (max-width: 600px) {
+      .ashare-matrix {
+        --mx-gutter-w: 84px;
+        --mx-plot-h: 210px;
+      }
+      .ashare-matrix .ew-kpi {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .ashare-matrix .ew-kpi-item dd {
+        white-space: normal;
+      }
+      .ashare-axis-title { font-size: 10px; }
+      .ashare-y-tag b { font-size: 10px; }
+      .ashare-y-tag span,
+      .ashare-y-tag.is-compact { font-size: 9px; }
+      .ashare-x-tick[data-mid-hide="true"] { display: none; }
+      .ew-seg-code { font-size: 9.5px; }
+      .ew-seg-name { font-size: 12px; }
+      .ew-main .ew-seg-btn { flex: 1 1 31%; padding: 7px 6px; }
+    }
+  
+  </style>
+</head>
+<body data-sidenav data-lang="zh" data-section="blog" data-counterpart="/blog/a-share-clustering/">
+  <div id="site-header"></div>
+
+  <div class="ew-page">
+    <nav class="ew-crumb" aria-label="Breadcrumb">
+      <a href="/zh/blog/">Apogee</a>
+      <span>/</span>
+      <span><span>市场结构与数据挖掘</span></span>
+    </nav>
+
+    <header class="ew-head">
+      <div class="ew-eyebrow">
+        <span>2026-12-08 · 远地点</span>
+        
+        <div class="ew-lang" role="group" aria-label="Language"><a href="/zh/blog/a-share-clustering/" aria-current="page">中文</a><a href="/blog/a-share-clustering/" lang="en">EN</a></div>
+      </div>
+      <h1>A股大盘可视化</h1>
+      
+    </header>
+
+    <nav class="ew-toc" aria-label="On this page">
+      <ol>
+        <li><a href="#prep"><span>数据准备</span></a></li>
+        <li><a href="#cleaning"><span>数据清洗</span></a></li>
+        <li><a href="#processing"><span>数据处理</span></a></li>
+        <li><a href="#explorer"><span>矩阵探索</span></a></li>
+        <li><a href="#conclusions"><span>结论分析</span></a></li>
+        <li><a href="#notes"><span>注记</span></a></li>
+      </ol>
+    </nav>
+
+    <main class="ew-main">
+      <div class="ew-tldr">
+        <div class="ew-tldr-label">TL;DR</div>
+        <p>对于 A 股市场包括日线在内的各项指标，我们将其作为一个数据挖掘任务来看待，采用了各种清洗、预处理、降维、可视化的工作，进行各个股票之间相似度比较和聚类的操作，得到了一些有趣的结论。just for fun，不涉及任何投资理财建议。</p>
+        
+      </div>
+
+      <!-- SECTION 1: DATA PREPARATION -->
+      <section id="prep">
+        <h2><span>1 · 数据准备</span></h2>
+        <p>我们首先拉取当前 A 股市场上全部的股票：截至 <strong>2026-12-01</strong> 收盘，沪深两市正常上市 A 股共 <strong>5,223 只</strong>（沪市 <code>2,318</code> 只、深市 <code>2,905</code> 只，覆盖 <code>83</code> 个证监会行业，暂不含北交所）<sup class="ew-fn">1</sup>。</p>
+        
+
+        <p>接着，我们选取了十项指标，先做了整体的分布分析，了解市场基本面。包括总市值，日成交额，年初至今涨跌幅，市盈率 PE-TTM，市净率 PB-MRQ，TTM 股息率，加权平均 ROE，扣非归母净利润同比增速，净现比，资产负债率。</p>
+        
+
+        <aside class="ew-fnote" data-n="1">数据来源：Baostock、腾讯行情与通达信（TDX），截至 2026-12-01 收盘。仅作研究展示，不构成投资建议。</aside>
+        
+
+        <figure class="ew-viz">
+          <img class="ew-fig-img" src="/zh/blog/a-share-clustering/assets/a_share_10_distributions.png" alt="Distributions of ten metrics for 5,223 A-share stocks" loading="eager">
+          <figcaption>
+            <span>沪深两市 5,223 只 A 股的十项指标分布：暖炭墨实线与淡米色面积为核密度估计（KDE），暖灰虚线为经验累积分布（ECDF），炭黑竖线为中位数（P50），亮橙虚线为参考阈值。</span>
+            
+          </figcaption>
+        </figure>
+
+        <details class="ew-fold">
+          <summary>
+            <span>展开查看：十项指标全市场分位数与样本口径（N = 5,223）</span>
+            
+          </summary>
+          <div class="ew-fold-body">
+            <div class="ew-table-wrap">
+              <table class="ew-table">
+                <thead>
+                  <tr>
+                    <th><span>指标</span></th>
+                    <th class="num"><span>有效 N</span></th>
+                    <th class="num">P25</th>
+                    <th class="num">P50</th>
+                    <th class="num">P75</th>
+                    <th><span>口径与参考阈值占比</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span>总市值（亿元）</span></td>
+                    <td class="num">5,223</td><td class="num">31.16</td><td class="num">55.52</td><td class="num">123.93</td>
+                    <td><span>无剔除，≥1,000 亿 161 家（3.1%）</span></td>
+                  </tr>
+                  <tr>
+                    <td><span>日成交额（亿元）</span></td>
+                    <td class="num">5,216</td><td class="num">0.48</td><td class="num">1.12</td><td class="num">3.00</td>
+                    <td><span>剔除停牌或零成交 7 家，&lt;1 亿 2,417 家（46.3%）</span></td>
+                  </tr>
+                  <tr>
+                    <td><span>年初至今涨跌幅（%）</span></td>
+                    <td class="num">5,223</td><td class="num">−35.34</td><td class="num">−23.51</td><td class="num">−5.56</td>
+                    <td><span>无剔除，年内上涨（&gt;0%）1,076 家（20.6%）</span></td>
+                  </tr>
+                  <tr>
+                    <td><span>市盈率 PE-TTM（倍）</span></td>
+                    <td class="num">3,561</td><td class="num">19.30</td><td class="num">34.67</td><td class="num">73.88</td>
+                    <td><span>剔除亏损股 1,662 家（31.8%），盈利股中 ≥30 倍 1,998 家（56.1%）</span></td>
+                  </tr>
+                  <tr>
+                    <td><span>市净率 PB-MRQ（倍）</span></td>
+                    <td class="num">5,165</td><td class="num">1.42</td><td class="num">2.28</td><td class="num">3.78</td>
+                    <td><span>剔除净资产非正 58 家（1.1%），正值股中 &lt;1 倍 583 家（11.3%），全市场破净 641 家（12.3%）</span></td>
+                  </tr>
+                  <tr>
+                    <td><span>TTM 股息率（%）</span></td>
+                    <td class="num">5,223*</td><td class="num">0.51</td><td class="num">1.18</td><td class="num">2.46</td>
+                    <td><span>分位数基于 3,475 家有分红股票；无分红 1,748 家（33.5%），≥3% 有 668 家（12.8%）</span></td>
+                  </tr>
+                  <tr>
+                    <td><span>加权平均 ROE（%）</span></td>
+                    <td class="num">5,222</td><td class="num">−0.37</td><td class="num">3.05</td><td class="num">6.94</td>
+                    <td><span>剔除 2026Q3 缺报 1 家，负 ROE 1,383 家（26.5%）</span></td>
+                  </tr>
+                  <tr>
+                    <td><span>扣非归母净利同比增速（%）</span></td>
+                    <td class="num">3,739</td><td class="num">−48.29</td><td class="num">−6.41</td><td class="num">27.12</td>
+                    <td><span>剔除上年非正或缺报 1,484 家（转正 305、续亏 1,125、缺报 54），正增长 1,689 家（45.2%）</span></td>
+                  </tr>
+                  <tr>
+                    <td><span>净现比（倍）</span></td>
+                    <td class="num">3,793</td><td class="num">−0.13</td><td class="num">0.98</td><td class="num">2.14</td>
+                    <td><span>剔除归母净利非正 1,429 家与缺报 1 家，&lt;0 倍 1,008 家（26.6%），≥1.0 倍 1,872 家（49.4%）</span></td>
+                  </tr>
+                  <tr>
+                    <td><span>资产负债率（%）</span></td>
+                    <td class="num">5,222</td><td class="num">26.07</td><td class="num">42.36</td><td class="num">59.85</td>
+                    <td><span>剔除 2026Q3 缺报 1 家，≥70% 有 707 家（13.5%），≥90% 有 165 家（3.2%，含银行等金融业）</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="ew-table-note">* TTM 股息率的 ECDF 覆盖全市场 5,223 家，表中 P25、P50、P75 与 KDE 按有分红的 3,475 家统计（全市场中位数 0.51%）。</p>
+            
+          </div>
+        </details>
+      </section>
+
+      <!-- SECTION 2: DATA CLEANING (Interactive PretrainBench Funnel SVG) -->
+      <section id="cleaning">
+        <h2><span>2 · 数据清洗</span></h2>
+        <p>从原始的 5,223 只股票出发，我们按四步规则收敛出主研究池 <code>Pool A</code>（4,309 只）与流动性对照池 <code>Pool B</code>（4,068 只）。其中 <code>Pool A</code> 在 485 个交易日内零停牌，同时保留 <code>1,224</code> 家亏损股与 <code>12</code> 家净资产非正股，避免按基本面筛选引入前视偏差。</p>
+        
+
+        <figure class="ew-viz" id="fig-funnel" data-l1="/zh/blog/a-share-clustering/assets/a_share_cleaning_funnel.png">
+          <svg id="svg-funnel" viewBox="0 0 1920 860" role="img" aria-label="A-share sample cleaning funnel"></svg>
+          <figcaption>
+            <span>两年期样本清洗漏斗（5,223 → Pool A 4,309 / Pool B 4,068）及 Pool A 板块构成。实心柱表示保留池，橙色突出主研究池，斜纹段表示当步剔除量；悬停或点击任意柱条查看明细。</span>
+            
+          </figcaption>
+        </figure>
+
+        <details class="ew-fold">
+          <summary>
+            <span>展开查看：清洗漏斗合理性论证图与四步明细</span>
+            
+          </summary>
+          <div class="ew-fold-body">
+            <img src="/zh/blog/a-share-clustering/assets/a_share_cleaning_rationale.png" alt="Cleaning threshold distribution checks" loading="lazy">
+            <ul>
+              <li><strong>Step 1（去 ST / *ST，5,223 → 5,031 只）</strong>：剔除执行 ±5% 涨跌停且受保壳/退市博弈主导的 ST / *ST 样本 <code>192</code> 只（<code>3.7%</code>）。</li>
+              <li><strong>Step 2（去次新股，5,031 → 4,845 只）</strong>：要求 <code>ipoDate &lt;= 2024-09-01</code>（上市年限 <code>&gt;= 2.25</code> 年，覆盖完整 485 日研究窗及前期 <code>58</code> 日 IPO 波动缓冲），剔除 <code>186</code> 只（<code>3.7%</code>）。</li>
+              <li><strong>Step 3（零停牌与财报齐备，4,845 → Pool A 4,309 只）</strong>：两年窗内 <code>0</code> 天停牌共 <code>4,310</code> 只（<code>88.96%</code>），剔除任一停牌 <code>&gt;= 1</code> 日的 <code>535</code> 只（<code>1–2</code> 日 <code>128</code> 只、<code>3–5</code> 日 <code>165</code> 只、<code>6–9</code> 日 <code>62</code> 只、<code>10</code> 日 <code>153</code> 只、<code>11–24</code> 日 <code>19</code> 只、<code>&gt;= 25</code> 日 <code>8</code> 只）以及 <code>2026Q3</code> 缺报 <code>1</code> 只，冻结 <code>100%</code> 连续成交主池（仅单股行业 <code>O81</code> 缺席，覆盖 <code>82/83</code> 行业）。</li>
+              <li><strong>Step 4（流动性过滤，4,309 → Pool B 4,068 只）</strong>：剔除近 <code>60</code> 日日均成交额 <code>ADV &lt; 0.30</code> 亿元的左端尾区（<code>P5.6</code> 切分线，<code>241</code> 只），形成稳健对照池 <code>Pool B</code>（<code>82/83</code> 行业）。</li>
+            </ul>
+            
+          </div>
+        </details>
+
+        <p>得到了 <code>Pool A</code> 4,309 只、<code>Pool B</code> 4,068 只两个研究样本池。然后，我们拉取了<strong>两年期（2024-12-02 至 2026-12-01，精确 485 个交易日的收盘价）</strong>的日频价格数据，沿时间轴做标准化得到价格轨迹矩阵 $X_{\text{price}} \in \mathbb{R}^{4309 \times 485}$：</p>
+        
+
+        $$
+        X_{\text{price}, i, t} = \frac{P_{i,t} - \mu_i}{\sigma_i}
+        $$
+
+        <p>其中 $\mu_i$、$\sigma_i$ 分别为股票 $i$ 在 $485$ 个交易日内的均值与总体标准差。</p>
+        
+
+        <figure class="ew-viz">
+          <img class="ew-fig-img" src="/zh/blog/a-share-clustering/assets/a_share_pool_a_x_price.png" alt="Pool A standardized closing price trajectories vs CSI All-Share" loading="lazy">
+          <figcaption>
+            <span>Pool A 4,309 只股票标准化复权收盘价的截面中位轨迹与分位带，对照中证全指（<code>sh000985</code>；<code>r = 0.71</code>，PC1 解释 34.1% 方差）。</span>
+            
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- SECTION 3: DATA PROCESSING -->
+      <section id="processing">
+        <h2><span>3 · 数据处理</span></h2>
+        <p>在原始价格数据上，我们依次构造五个阶段的特征矩阵：</p>
+        
+
+        <ol>
+          <li><strong>原始收益矩阵 <code>X_ret</code></strong>：描述每天相较于前一天的涨跌率（$P_{i,t}$ 为比例前复权收盘价）：</li>
+        </ol>
+        
+        $$
+        r_{i,t} = \ln\!\left(\frac{P_{i,t}}{P_{i,t-1}}\right)
+        $$
+
+        <ol start="2">
+          <li><strong>单因子残差矩阵 <code>X_resid</code></strong>：将大盘同涨同跌的低频信号剥离，留下股票自身的涨跌信号。以中证全指（<code>sh000985</code>）对数日收益率 $r_{m,t}$ 为基准，对每只股票在 $485$ 日内做 OLS 回归剥离大盘 Beta：</li>
+        </ol>
+        
+        $$
+        \varepsilon_{i,t}^{(\beta)} = r_{i,t} - \left(\hat{\alpha}_i + \hat{\beta}_i r_{m,t}\right)
+        $$
+
+        <ol start="3">
+          <li><strong>波动标准化残差矩阵 <code>X_resid_z</code></strong>：按个股时间轴的均值 $\bar{\varepsilon}_i^{(\beta)}$ 与总体标准差 $\sigma_i^{(\beta)}$ 做标准化：</li>
+        </ol>
+        
+        $$
+        Z_{i,t}^{(\beta)} = \frac{\varepsilon_{i,t}^{(\beta)} - \bar{\varepsilon}_i^{(\beta)}}{\sigma_i^{(\beta)}}
+        $$
+
+        <ol start="4">
+          <li><strong>多因子剥离残差矩阵 <code>X_factor_rm</code></strong>：在大盘因子 $r_{m,t}$ 外加入市值因子 $\text{SMB}_t$（最小与最大 $30\%$ 市值组等权收益差）与板块扩散因子 $\text{Board20}_t$（创业/科创 $20\text{cm}$ 与沪深主板 $10\text{cm}$ 等权收益差），回归取残差后再行标准化：</li>
+        </ol>
+        
+        $$
+        \begin{aligned}
+        e_{i,t} &= r_{i,t} - \left(\hat{\alpha}_i + \hat{\beta}_{i,m} r_{m,t} + \hat{\beta}_{i,\text{SMB}} \text{SMB}_t + \hat{\beta}_{i,\text{B20}} \text{Board20}_t\right) \\
+        X^{\text{factor}}_{i,t} &= \frac{e_{i,t} - \bar{e}_i}{\sigma_{e,i}}
+        \end{aligned}
+        $$
+
+        <ol start="5">
+          <li><strong>截面秩正态与 RMT 去噪矩阵 <code>X_rank_rmt</code></strong>：先逐日对 $e_{i,t}$ 做横截面秩正态映射并按行标准化为 $Z_A$，再对其做 SVD 并按 Marchenko–Pastur 上沿 $\lambda_+ = (1 + \sqrt{N/T})^2 \approx 15.85$ 保留超出白噪声阈值的 $k = 34$ 个分量<sup class="ew-fn">3</sup>，重构后重新行标准化：</li>
+        </ol>
+        
+        $$
+        \begin{aligned}
+        A_{t,i} &= \Phi^{-1}\!\left(\frac{\operatorname{rank}_t(e_{i,t}) - 0.5}{N}\right) \\
+        Z_A = U \Sigma V^\top &\xrightarrow{s_j^2 / T \,>\, \lambda_+} X^{\text{rank\_rmt}} = \operatorname{row\_z}\!\left(U_{:,:k} \Sigma_{:k} V_{:,:k}^\top\right)
+        \end{aligned}
+        $$
+
+        <aside class="ew-fnote" data-n="2">2025-04-07 为清明节后首日，“对等关税”引发全市场系统性普跌（中证全指 −9.24%，Pool A 中 98.26% 下跌），单日贡献 X_ret 全期 4.17% 能量（日均约 20 倍）。</aside>
+        
+        <aside class="ew-fnote" data-n="3">长宽比 q = 4,309 / 485 = 8.8845，对应随机矩阵 Marchenko–Pastur 上沿 λ₊ ≈ 15.8459，共保留 34 个超阈值信号分量。</aside>
+        
+      </section>
+
+      <!-- SECTION 4: INTERACTIVE 5×6 MATRIX EXPLORER + LINKED 3-PANEL SVG DIAGNOSTICS -->
+      <section id="explorer">
+        <h2><span>4 · 五阶段矩阵 × 六种排序</span></h2>
+        <p>对上述 5 个矩阵，我们按红涨绿跌着色，并按总市值、年化波动率、累计收益率、大盘 Beta、板块、证监会行业从高到低对股票排序。切换阶段或排序时，下方三联诊断曲线将同步联动高亮<sup class="ew-fn">2</sup>。</p>
+        
+
+        <!-- Flagship Figure 4: Interactive 5x6 Matrix Explorer -->
+        <figure class="ew-viz ef-figure ashare-matrix" id="fig-matrix"
+          data-mx-base="/zh/blog/a-share-clustering/assets/metric-x"
+          data-l1="/zh/blog/a-share-clustering/assets/a_share_5x6_matrix_grid.webp"
+          data-l2="/zh/blog/a-share-clustering/assets/a_share_metric_x_walkthrough.gif">
+          <div class="ashare-fig-title">
+            <span>五阶段预处理矩阵 × 六种纵向排列</span>
+            
+          </div>
+          <div id="mx-mount"></div>
+          <figcaption>
+            <span>切换五个预处理阶段与六种股票排序，观察全市场共性竖带逐层减弱与行业水平条纹的浮现。板块视图中，沪深主板涨跌停为 ±10%，创业板与科创板为 ±20%。</span>
+            
+          </figcaption>
+        </figure>
+
+        <!-- Figure 5: Linked 3-Panel PretrainBench Line-Art SVG Diagnostics -->
+        <figure class="ew-viz" id="fig-diag">
+          <svg id="svg-diag" viewBox="0 0 1920 620" role="img" aria-label="Six-stage quantitative diagnostic curves"></svg>
+          <figcaption>
+            <span>六阶段定量诊断三联图（与上方矩阵探索器双向联动）：亮橙高亮带标示当前选中阶段，虚线为随机配对基线；点击任一阶段节点可直接切换热图。</span>
+            
+          </figcaption>
+        </figure>
+
+        <!-- Multi-platform static fallback drawer (apogee-publishing compatible) -->
+        <details class="ew-fold ef-fallback">
+          <summary>
+            <span>展开查看：非交互式展示面（GIF 动图 / 静态全景图）</span>
+            
+          </summary>
+          <div class="ew-fold-body">
+            <p class="ew-fold-kicker"><b>L2</b> · <span>动态演进 GIF（适用知乎等支持动图的静态长文平台：左板块 / 右总市值同步演进）</span></p>
+            <img src="/zh/blog/a-share-clustering/assets/a_share_metric_x_walkthrough.gif" alt="聚类输入矩阵双图动态演进" loading="lazy">
+            <p class="ew-fold-kicker"><b>L1</b> · <span>静态全景大图（适用小红书图文卡片与离线归档：30 幅热图同屏对照）</span></p>
+            <img src="/zh/blog/a-share-clustering/assets/a_share_5x6_matrix_grid.webp" alt="五阶段预处理矩阵 × 六种纵向排列全景对照" loading="lazy">
+          </div>
+        </details>
+
+        <!-- Technical details & full Table 2 -->
+        <details class="ew-fold">
+          <summary>
+            <span>展开查看：4·7 对等关税说明、六阶段定量对比表与色标口径</span>
+            
+          </summary>
+          <div class="ew-fold-body">
+            <p><strong>一、2025-04-07“对等关税”横截面冲击说明：</strong>当天中证全指（<code>sh000985</code>）简单跌幅 <code>−9.24%</code>（对数收益 <code>−9.70%</code>），<code>Pool A</code> 全部 <code>4,309</code> 只个股中 <code>98.26%</code> 下跌、<code>83.38%</code> 跌幅达到或超过 <code>−9.5%</code>，等权对数均值 <code>−12.79%</code>。受 ±10% 与 ±20% 涨跌停截断，沪主板对数均值 <code>−9.24%</code>、深主板 <code>−9.63%</code>，创业板 <code>−18.91%</code>、科创板 <code>−16.76%</code>；仅这一日就贡献了 <code>X_ret</code> 全年 <code>485</code> 日欧氏平方总能量的 <code>4.17%</code>（全期第 1，约日均 <code>0.21%</code> 的 <code>20</code> 倍）。</p>
+            
+
+            <div class="ew-table-wrap">
+              <table class="ew-table">
+                <thead>
+                  <tr>
+                    <th><span>阶段</span></th>
+                    <th class="num"><span>4·7 均值</span></th>
+                    <th class="num"><span>4·7 标准分</span></th>
+                    <th class="num"><span>波动比</span></th>
+                    <th class="num"><span>PC1 占比</span></th>
+                    <th class="num">Beta |r|</th>
+                    <th class="num"><span>随机 ρ</span></th>
+                    <th class="num"><span>同行 ρ</span></th>
+                    <th class="num"><span>超额 Δρ</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>X_price</code></td><td class="num">−1.0305σ</td><td class="num">−1.0305σ</td><td class="num">1.0000×</td><td class="num">34.10%</td><td class="num">0.3923</td><td class="num">+0.2358</td><td class="num">+0.3285</td><td class="num">+0.0928</td></tr>
+                  <tr><td><code>X_ret</code></td><td class="num">−12.7947%</td><td class="num">−4.3451σ</td><td class="num">1.2797×</td><td class="num">28.11%</td><td class="num">0.9697</td><td class="num">+0.2519</td><td class="num">+0.3575</td><td class="num">+0.1055</td></tr>
+                  <tr><td><code>X_resid</code></td><td class="num">−2.4819%</td><td class="num">−1.1664σ</td><td class="num">1.1997×</td><td class="num">8.60%</td><td class="num">0.3511</td><td class="num">+0.0630</td><td class="num">+0.1810</td><td class="num">+0.1179</td></tr>
+                  <tr><td><code>X_resid_z</code></td><td class="num">−1.1664σ</td><td class="num">−1.1664σ</td><td class="num">1.0000×</td><td class="num">10.57%</td><td class="num">0.6345</td><td class="num">+0.0630</td><td class="num">+0.1810</td><td class="num">+0.1179</td></tr>
+                  <tr><td><code>X_factor_rm</code></td><td class="num">−0.5712σ</td><td class="num">−0.5712σ</td><td class="num">1.0000×</td><td class="num">4.85%</td><td class="num">0.6850</td><td class="num">+0.0138</td><td class="num">+0.1190</td><td class="num">+0.1052</td></tr>
+                  <tr class="hl"><td><code>X_rank_rmt</code></td><td class="num">−0.1432σ</td><td class="num">−0.1432σ</td><td class="num">1.0000×</td><td class="num">11.52%</td><td class="num">0.4439</td><td class="num">+0.0013</td><td class="num">+0.2872</td><td class="num">+0.2859</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul>
+              <li><strong>同行相关口径</strong>：每只股票等权作为锚点，精确计算其与同一证监会细分行业中其他个股时间序列 Pearson 相关的均值；随机基线使用固定种子 <code>42</code> 抽取 <code>20,000</code> 对不同股票。</li>
+              <li><strong>板块边界</strong>：沪主板（<code>1,439</code>）→ 深主板（<code>1,224</code>）→ 创业板（<code>1,147</code>）→ 科创板（<code>499</code>）。</li>
+              <li><strong>四分位切点（Q75 / Q50 / Q25）</strong>：总市值 <code>131.10 / 57.76 / 32.75</code> 亿元（<code>32,326.05 → 8.20</code>）；年化波动率 <code>56.99% / 47.34% / 38.14%</code>；两年累计收益 <code>+21.66% / −9.60% / −26.32%</code>；单因子 Beta <code>1.38 / 1.03 / 0.72</code>（<code>2.91 → −0.28</code>）。</li>
+              <li><strong>色标刻度</strong>：左两列（<code>X_ret</code>、<code>X_resid</code>）共用 <code>±4.5%</code> 对数收益对称色标；右三列共用 <code>±1.5σ</code> 标准分色标；纵向像素采用组边界隔离的 BOX 均值降采样。</li>
+            </ul>
+            
+          </div>
+        </details>
+      </section>
+
+      <!-- SECTION 5: CONCLUSIONS -->
+      <section id="conclusions">
+        <h2><span>5 · 结论分析</span></h2>
+        <p>查看五个矩阵在六种排布方式下得到的 30 张矩阵可视化热力图，可以得到一些有意思的结论：</p>
+        
+
+        <ol>
+          <li><strong>总市值、涨跌幅、波动率、大盘 Beta 等等指标是优秀的排序/排名指标。</strong>可以看到不论是原始收益还是单因子残差，按照板块和行业排列时，矩阵都显得杂乱没有什么规律，然而不论是换用总市值、涨跌幅还是波动率、大盘 Beta 等等可以量化的、能够比较的指标，矩阵都变得清晰明了许多，呈现出明显的条纹规律。</li>
+          <li><strong>2025 年 4 月 7 号的重大刻痕。</strong>“对等关税”重大的历史事件在矩阵图中留下了深刻的痕迹——尤其是逐步清洗到 <code>X_rank_rmt</code> 的阶段时，可以看到图片中依旧留下了一道痕迹。</li>
+          <li><strong>同涨同跌明显。</strong>尤其是热力图右侧所显示，26 年有较密集的“全涨 / 全跌时期”。</li>
+        </ol>
+        
+      </section>
+
+      <!-- AUTO-ASSEMBLED NOTES -->
+      <section id="notes" class="ew-notes">
+        <h2><span>注记</span></h2>
+        <ol></ol>
+      </section>
+    </main>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script type="module" src="/assets/site-boot.mjs"></script>
+  <script type="module">
+    import {
+      LINEART,
+      registerChart,
+      tText,
+      svgEl,
+      clearSvg,
+      addHatchPattern,
+      monoLabel,
+      createTip,
+      bindHit,
+      renderFunnelSteps,
+    } from '/assets/web-kit/lineart-charts.mjs';
+
+    const PAGE_LANG = 'zh';
+    /* ---------- Figure 2: Interactive Warm-Orange Line-Art Cleaning Funnel ---------- */
+    renderFunnelSteps(document.getElementById('fig-funnel'), document.getElementById('svg-funnel'), {
+      title: { zh: '两年期全市场样本清洗漏斗（Pool A / Pool B）', en: 'Two-Year Market Sample Cleaning Funnel (Pool A / Pool B)' },
+      legendRetained: { zh: '常规样本池', en: 'Baseline pool' },
+      legendSecondary: { zh: '对照池 Pool B', en: 'Control Pool B' },
+      legendFocal: { zh: '主研究池 Pool A', en: 'Primary Pool A' },
+      legendDropped: { zh: '本步剔除', en: 'Excluded delta' },
+      maxValue: 5223,
+      xTicks: [0, 1000, 2000, 3000, 4000, 5223],
+      leftPad: 500,
+      rightPad: 1520,
+      steps: [
+        {
+          label: { zh: '全市场原始样本', en: 'Raw A-Share Universe' },
+          sub: { zh: '2026-12-01 · 83 行业', en: '2026-12-01 · 83 ind.' },
+          count: 5223,
+          detail: { zh: '沪市 2,318 只 · 深市 2,905 只（不含北交所）', en: 'SSE 2,318 · SZSE 2,905 (excl. BSE)' },
+        },
+        {
+          label: { zh: 'Step 1 · 剔除 ST / *ST', en: 'Step 1 · Drop ST / *ST' },
+          sub: { zh: '去除 ±5% 退市博弈股', en: 'Remove ±5% limit names' },
+          count: 5031,
+          detail: { zh: '剔除 192 只（3.7%）受保壳/退市主导的股票', en: 'Drops 192 stocks (3.7%) under delisting regimes' },
+        },
+        {
+          label: { zh: 'Step 2 · 剔除次新股', en: 'Step 2 · Drop Recent IPOs' },
+          sub: { zh: 'ipoDate ≤ 2024-09-01', en: 'Age ≥ 2.25 yrs' },
+          count: 4845,
+          detail: { zh: '覆盖完整 485 日研究窗 + 58 日 IPO 缓冲', en: 'Covers 485 trading days + 58-day IPO buffer' },
+        },
+        {
+          label: { zh: 'Step 3 · 零停牌 → Pool A', en: 'Step 3 · Zero Halts → Pool A' },
+          sub: { zh: '485 日连续成交 · 齐备财报', en: '485 continuous days' },
+          count: 4309,
+          focal: true,
+          detail: { zh: '剔除停牌 535 只与缺报 1 只；保留亏损股 1,224 只、破净资股 12 只（82/83 行业）', en: 'Drops 535 halted + 1 missing Q3; keeps 1,224 loss-making & 12 neg.-equity names (82/83 ind.)' },
+        },
+        {
+          label: { zh: 'Step 4 · 流动性 → Pool B', en: 'Step 4 · Liquidity → Pool B' },
+          sub: { zh: '近 60 日 ADV ≥ 0.30 亿', en: '60d ADV ≥ 30M CNY' },
+          count: 4068,
+          secondary: true,
+          detail: { zh: '剔除左尾 P5.6 低成交 241 只，用作稳健对照池', en: 'Trims P5.6 low-liquidity tail (241 stocks) as robustness pool' },
+        },
+      ],
+      compositionTitle: { zh: 'Pool A 板块构成（4,309 只）', en: 'Pool A Boards (4,309)' },
+      composition: [
+        { label: { zh: '沪主板', en: 'SH Main' }, count: 1439, note: { zh: '±10% 涨跌停', en: '±10% daily limit' } },
+        { label: { zh: '深主板', en: 'SZ Main' }, count: 1224, note: { zh: '±10% 涨跌停', en: '±10% daily limit' } },
+        { label: { zh: '创业板', en: 'ChiNext' }, count: 1147, note: { zh: '±20% 涨跌停', en: '±20% daily limit' } },
+        { label: { zh: '科创板', en: 'STAR' }, count: 499, note: { zh: '±20% 涨跌停', en: '±20% daily limit' } },
+      ],
+    });
+
+    /* ---------- Shared State: Bidirectional Cross-Link (Figure 4 ↔ Figure 5) ---------- */
+    const DIAG_STAGES = [
+      { key: 'X_price',     explorerIdx: -1, zAbs: 1.0305, zRaw: '−1.03σ', pc1: 34.10, rand: 0.2358, peer: 0.3285, delta: 0.0928 },
+      { key: 'X_ret',       explorerIdx: 0,  zAbs: 4.3451, zRaw: '−4.35σ', pc1: 28.11, rand: 0.2519, peer: 0.3575, delta: 0.1055 },
+      { key: 'X_resid',     explorerIdx: 1,  zAbs: 1.1664, zRaw: '−1.17σ', pc1: 8.60,  rand: 0.0630, peer: 0.1810, delta: 0.1179 },
+      { key: 'X_resid_z',   explorerIdx: 2,  zAbs: 1.1664, zRaw: '−1.17σ', pc1: 10.57, rand: 0.0630, peer: 0.1810, delta: 0.1179 },
+      { key: 'X_factor_rm', explorerIdx: 3,  zAbs: 0.5712, zRaw: '−0.57σ', pc1: 4.85,  rand: 0.0138, peer: 0.1190, delta: 0.1052 },
+      { key: 'X_rank_rmt',  explorerIdx: 4,  zAbs: 0.1432, zRaw: '−0.14σ', pc1: 11.52, rand: 0.0013, peer: 0.2872, delta: 0.2859 },
+    ];
+
+    let activeStageIdx = 0; // 0..4 maps to X_ret..X_rank_rmt
+    let redrawDiag = () => {};
+    let selectExplorerStage = () => {};
+
+    /* ---------- Figure 5: Linked 3-Panel PretrainBench Line-Art Diagnostics ---------- */
+    (function initDiagChart() {
+      const figEl = document.getElementById('fig-diag');
+      const svg = document.getElementById('svg-diag');
+      const tip = createTip(figEl);
+
+      function draw() {
+        const lang = PAGE_LANG;
+        clearSvg(svg, 1920, 620);
+        const hatchId = 'diag-active-hatch';
+        addHatchPattern(svg, hatchId, { color: LINEART.orange, size: 10, strokeWidth: 0.9 });
+
+        const panels = [
+          {
+            title: { zh: '|4·7 横截面标准分|', en: '|April 7 Mean Z-Score|' },
+            unit: 'σ',
+            yMax: 5.0,
+            yTicks: [0, 1, 2, 3, 4, 5],
+            series: [{ key: 'zAbs', color: LINEART.inkBody, dash: '', width: 3.4, fill: false, label: { zh: '|Z|', en: '|Z|' } }],
+            fmt: (v) => `${v.toFixed(2)}σ`,
+          },
+          {
+            title: { zh: 'PC1 方差解释占比', en: 'PC1 Variance Share' },
+            unit: '%',
+            yMax: 40,
+            yTicks: [0, 10, 20, 30, 40],
+            series: [{ key: 'pc1', color: LINEART.inkBody, dash: '', width: 3.4, label: { zh: 'PC1', en: 'PC1' } }],
+            fmt: (v) => `${v.toFixed(1)}%`,
+          },
+          {
+            title: { zh: '同行 / 随机相关与 Δρ', en: 'Peer vs Random ρ & Δρ' },
+            unit: 'ρ',
+            yMax: 0.42,
+            yTicks: [0, 0.1, 0.2, 0.3, 0.4],
+            series: [
+              { key: 'peer',  color: LINEART.inkBody, dash: '',    width: 3.0, label: { zh: '同行 ρ', en: 'Peer ρ' } },
+              { key: 'rand',  color: '#B8AEA3',       dash: '7 5', width: 2.8, label: { zh: '随机 ρ', en: 'Rand ρ' } },
+              { key: 'delta', color: LINEART.orange,  dash: '',    width: 3.8, label: { zh: 'Δρ', en: 'Δρ' } },
+            ],
+            fmt: (v) => `+${v.toFixed(3)}`,
+          },
+        ];
+
+        const pW = 576;
+        const pGap = 48;
+        const startX = 48;
+        const TOP = 132;
+        const BOT = 472;
+        const activeDiagIdx = activeStageIdx + 1; // DIAG_STAGES[0] is X_price
+
+        panels.forEach((p, pi) => {
+          const ox = startX + pi * (pW + pGap);
+          const L = ox + 66;
+          const R = ox + pW - 22;
+          const X = (i) => L + (i / (DIAG_STAGES.length - 1)) * (R - L);
+          const Y = (v) => BOT - (v / p.yMax) * (BOT - TOP);
+
+          // Panel header
+          svgEl('text', {
+            x: ox, y: 62, 'font-family': LINEART.sans, 'font-size': 28, 'font-weight': 600,
+            fill: LINEART.ink, text: tText(p.title, lang),
+          }, svg);
+
+          // Panel legend row (for multi-series panel)
+          if (p.series.length > 1) {
+            let lx = ox;
+            p.series.forEach((s) => {
+              svgEl('line', {
+                x1: lx, y1: 94, x2: lx + 28, y2: 94,
+                stroke: s.color, 'stroke-width': s.width, 'stroke-dasharray': s.dash || null,
+              }, svg);
+              const lbl = tText(s.label, lang);
+              svgEl('text', {
+                x: lx + 35, y: 101, 'font-family': LINEART.sans, 'font-size': 19, fill: LINEART.ink, text: lbl,
+              }, svg);
+              lx += 35 + lbl.length * 16 + 24;
+            });
+          } else {
+            monoLabel({ x: ox, y: 100, 'font-size': 18, text: p.unit }, svg);
+          }
+
+          // Open horizontal gridlines + baseline
+          p.yTicks.forEach((t) => {
+            const y = Y(t);
+            svgEl('line', {
+              x1: L, y1: y, x2: R, y2: y,
+              stroke: t === 0 ? LINEART.ink : LINEART.grid,
+              'stroke-width': t === 0 ? 1.8 : 1.2,
+            }, svg);
+            monoLabel({
+              x: L - 12, y: y + 6, 'text-anchor': 'end', 'font-size': 17,
+              text: p.unit === '%' ? `${t}` : (p.yMax <= 1 ? t.toFixed(1) : `${t}`),
+            }, svg);
+          });
+
+          // Active stage vertical highlight band linked to Explorer
+          const ax = X(activeDiagIdx);
+          const colW = (R - L) / (DIAG_STAGES.length - 1);
+          svgEl('rect', {
+            x: ax - colW * 0.28, y: TOP - 10, width: colW * 0.56, height: BOT - TOP + 10,
+            fill: LINEART.orange, 'fill-opacity': 0.10,
+          }, svg);
+          svgEl('line', {
+            x1: ax, y1: TOP - 10, x2: ax, y2: BOT,
+            stroke: LINEART.orange, 'stroke-width': 1.8, 'stroke-dasharray': '4 4',
+          }, svg);
+
+          // Series curves
+          p.series.forEach((s) => {
+            const pts = DIAG_STAGES.map((d, i) => `${X(i).toFixed(1)},${Y(d[s.key]).toFixed(1)}`).join(' ');
+            svgEl('polyline', {
+              fill: 'none', stroke: s.color, 'stroke-width': s.width,
+              'stroke-dasharray': s.dash || null, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+              points: pts,
+            }, svg);
+
+            // Nodes
+            DIAG_STAGES.forEach((d, i) => {
+              const isActive = i === activeDiagIdx;
+              svgEl('circle', {
+                cx: X(i), cy: Y(d[s.key]), r: isActive ? 9 : 5.5,
+                fill: isActive ? LINEART.orange : '#FFFFFF',
+                stroke: isActive ? LINEART.orange : s.color,
+                'stroke-width': isActive ? 3 : 2.6,
+              }, svg);
+
+              // Direct endpoint readout on active node
+              if (isActive && (s.key === 'delta' || p.series.length === 1)) {
+                const valY = Y(d[s.key]) - 18;
+                svgEl('text', {
+                  x: X(i), y: Math.max(TOP + 8, valY), 'text-anchor': 'middle',
+                  'font-family': LINEART.mono, 'font-size': 18, 'font-weight': 700,
+                  fill: LINEART.orange, text: p.fmt(d[s.key]),
+                }, svg);
+              }
+            });
+          });
+
+          // X-axis stage labels + invisible click/hover bands
+          DIAG_STAGES.forEach((d, i) => {
+            const cx = X(i);
+            const isActive = i === activeDiagIdx;
+            svgEl('text', {
+              x: cx, y: BOT + 36, 'text-anchor': 'middle',
+              'font-family': LINEART.mono, 'font-size': 18,
+              'font-weight': isActive ? 700 : 500,
+              fill: isActive ? LINEART.orange : LINEART.label,
+              text: d.key.replace('X_', ''),
+              transform: `rotate(-24 ${cx} ${BOT + 36})`,
+            }, svg);
+
+            const hit = svgEl('rect', {
+              x: cx - colW / 2, y: TOP - 10, width: colW, height: BOT - TOP + 85,
+              fill: 'transparent', class: 'ashare-diag-hit',
+            }, svg);
+
+            bindHit(hit, tip, () => {
+              const linkHint = d.explorerIdx >= 0
+                ? (lang === 'zh' ? '点击切换热图至此阶段' : 'Click to jump heatmap here')
+                : (lang === 'zh' ? '基准价格矩阵（仅表格参考）' : 'Baseline price matrix (table ref.)');
+              return `<b>${d.key}</b>4·7 Z: ${d.zRaw} · PC1: ${d.pc1.toFixed(2)}%<br>Peer ρ: +${d.peer.toFixed(4)} · Rand ρ: +${d.rand.toFixed(4)} · Δρ: <b>+${d.delta.toFixed(4)}</b><div class="ew-tip-sub">${linkHint}</div>`;
+            });
+            hit.addEventListener('click', () => {
+              if (d.explorerIdx >= 0) selectExplorerStage(d.explorerIdx);
+            });
+          });
+        });
+
+        // Bottom caption axis tag
+        monoLabel({
+          x: 960, y: 588, 'text-anchor': 'middle', 'font-size': 18,
+          text: lang === 'zh'
+            ? '预处理阶段（X_price → X_ret → X_resid → X_resid_z → X_factor_rm → X_rank_rmt）'
+            : 'PREPROCESSING STAGE (X_price → X_ret → X_resid → X_resid_z → X_factor_rm → X_rank_rmt)',
+        }, svg);
+      }
+
+      redrawDiag = draw;
+      registerChart(draw);
+    })();
+
+    /* ---------- Figure 4: Flagship 5×6 Interactive Matrix Explorer ---------- */
+    (async function initMatrixExplorer() {
+      const fig = document.getElementById('fig-matrix');
+      const mount = document.getElementById('mx-mount');
+      const basePath = fig.getAttribute('data-mx-base').replace(/\/+$/, '');
+
+      const COPY = {
+        zh: {
+          orderPrefix: '纵轴排序',
+          kpiSelloff: '4·7 横截面均值',
+          kpiVol: '双创 / 主板波动比',
+          kpiPc1: 'PC1 方差占比',
+          kpiExcess: '同行超额相关 Δρ',
+          selloffPin: '4·7',
+          sourceLeft: 'Pool A 零停牌 · 4,309 只 × 485 日',
+          sourceRightDefault: '2024-12-02 至 2026-12-01 · 红涨绿跌',
+          heatmapAlt: (s, o) => `${s}矩阵（按${o}排序）`,
+          loadError: '矩阵元数据加载失败，请展开下方“非交互式展示面”。',
+        },
+        en: {
+          orderPrefix: 'Order by',
+          kpiSelloff: 'Apr 7 Mean Shock',
+          kpiVol: '20cm / 10cm Vol Ratio',
+          kpiPc1: 'PC1 Variance Share',
+          kpiExcess: 'Excess Peer Δρ',
+          selloffPin: 'Apr 7',
+          sourceLeft: 'Pool A (zero halts) · 4,309 × 485 days',
+          sourceRightDefault: '2024-12-02 to 2026-12-01 · Red up / Green down',
+          heatmapAlt: (s, o) => `${s} matrix ordered by ${o}`,
+          loadError: 'Matrix manifest failed to load; expand Non-Interactive Surfaces below.',
+        },
+      };
+
+      const el = (tag, attrs, text) => {
+        const n = document.createElement(tag);
+        if (attrs) {
+          for (const [k, v] of Object.entries(attrs)) {
+            if (v === null || v === undefined) continue;
+            if (k === 'className') n.className = v;
+            else n.setAttribute(k, String(v));
+          }
+        }
+        if (text !== undefined && text !== null) n.textContent = text;
+        return n;
+      };
+
+      const approxYm = (startIso, endIso, pct) => {
+        const s = Date.parse(`${startIso}T00:00:00Z`);
+        const e = Date.parse(`${endIso}T00:00:00Z`);
+        if (!Number.isFinite(s) || !Number.isFinite(e)) return '';
+        return new Date(s + (e - s) * Math.max(0, Math.min(1, pct))).toISOString().slice(0, 7);
+      };
+
+      let manifest;
+      try {
+        const res = await fetch(`${basePath}/manifest.json?v=2`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        manifest = await res.json();
+      } catch (_) {
+        mount.append(el('p', null, COPY['zh'].loadError));
+        return;
+      }
+
+      const stageNav = el('div', { className: 'ew-seg', role: 'tablist' });
+      const tabBtns = manifest.stages.map((st, idx) => {
+        const btn = el('button', {
+          type: 'button', className: 'ew-seg-btn', role: 'tab',
+          'aria-selected': idx === 0 ? 'true' : 'false',
+          tabindex: idx === 0 ? '0' : '-1',
+          'data-stage': st.key,
+        });
+        const code = el('span', { className: 'ew-seg-code' }, `${st.num} · ${st.key}`);
+        const name = el('span', { className: 'ew-seg-name' });
+        btn.append(code, name);
+        btn._nameEl = name;
+        stageNav.append(btn);
+        return btn;
+      });
+
+      const kpiRow = el('dl', { className: 'ew-kpi' });
+      const kpiNodes = ['selloff', 'vol', 'pc1', 'excess'].map(() => {
+        const wrap = el('div', { className: 'ew-kpi-item' });
+        const dt = el('dt');
+        const dd = el('dd');
+        wrap.append(dt, dd);
+        kpiRow.append(wrap);
+        return { dt, dd };
+      });
+
+      const toolbar = el('div', { className: 'ew-toolbar' });
+      const orderGroup = el('div', { className: 'ew-bar-group', role: 'group' });
+      const orderPrefix = el('span', { className: 'ew-bar-prefix' });
+      orderGroup.append(orderPrefix);
+      const orderBtns = manifest.orders.map((od, idx) => {
+        const btn = el('button', {
+          type: 'button', className: 'ew-bar-btn',
+          'aria-pressed': idx === 0 ? 'true' : 'false',
+          'data-order': od.key,
+        });
+        orderGroup.append(btn);
+        return btn;
+      });
+
+      const scaleTitleEl = el('span', { className: 'ashare-scale-title' });
+      const scaleMinEl = el('span');
+      const scaleMaxEl = el('span');
+      const scaleWrap = el('div', { className: 'ashare-scale', 'aria-hidden': 'true' });
+      scaleWrap.append(scaleTitleEl, scaleMinEl, el('span', { className: 'ashare-scale-bar' }), scaleMaxEl);
+      toolbar.append(orderGroup, scaleWrap);
+
+      const axisTitleEl = el('div', { className: 'ashare-axis-title' });
+      const selloffPin = el('span', { className: 'ashare-pin', style: `left:${manifest.dates.selloffPct}%;` });
+      const selloffPinLabel = el('span');
+      selloffPin.append(selloffPinLabel);
+      const pinTrack = el('div', { className: 'ashare-pin-track' });
+      pinTrack.append(selloffPin);
+      const plotHead = el('div', { className: 'ashare-plot-head' });
+      plotHead.append(axisTitleEl, pinTrack);
+
+      const gutterEl = el('div', { className: 'ashare-gutter' });
+      const imgEl = el('img', {
+        width: String(manifest.dates.count),
+        height: String(manifest.dates.heatmapRows),
+        decoding: 'async',
+      });
+      const slicesEl = el('div', { 'aria-hidden': 'true' });
+      const cursorEl = el('div', { className: 'ashare-cursor', hidden: 'true' });
+      const canvasBox = el('div', { className: 'ashare-canvas-box' });
+      canvasBox.append(imgEl, slicesEl, cursorEl);
+      const plotBody = el('div', { className: 'ashare-plot-body' });
+      plotBody.append(gutterEl, canvasBox);
+
+      const ticksTrack = el('div', { className: 'ashare-x-ticks' });
+      manifest.dates.ticks.forEach((tk, idx) => {
+        const attrs = { className: `ashare-x-tick is-${tk.align}`, style: `left:${tk.xPct}%;` };
+        if (idx === 5) attrs['data-mid-hide'] = 'true';
+        ticksTrack.append(el('span', attrs, tk.label));
+      });
+      const xAxis = el('div', { className: 'ashare-x-axis' });
+      xAxis.append(el('div'), ticksTrack);
+
+      const footLeft = el('strong');
+      const footRight = el('span', { className: 'ashare-meta-readout' });
+      const foot = el('div', { className: 'ashare-meta-foot' });
+      foot.append(footLeft, footRight);
+
+      mount.append(stageNav, kpiRow, toolbar, plotHead, plotBody, xAxis, foot);
+
+      let activeOrderIdx = 0;
+      const preloaded = new Set();
+      const preload = (sKey, oKey) => {
+        const u = `${basePath}/${sKey}__${oKey}.webp`;
+        if (preloaded.has(u)) return;
+        preloaded.add(u);
+        const p = new Image();
+        p.src = u;
+      };
+
+      function render() {
+        const lang = PAGE_LANG;
+        const t = COPY[lang];
+        const st = manifest.stages[activeStageIdx];
+        const od = manifest.orders[activeOrderIdx];
+        const k = st.kpi;
+
+        tabBtns.forEach((btn, idx) => {
+          const active = idx === activeStageIdx;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.setAttribute('tabindex', active ? '0' : '-1');
+          btn._nameEl.textContent = manifest.stages[idx][lang].name;
+        });
+
+        kpiNodes[0].dt.textContent = t.kpiSelloff;
+        kpiNodes[0].dd.className = st.selloffAlert ? 'is-alert' : '';
+        kpiNodes[0].dd.replaceChildren(document.createTextNode(k.selloffMain));
+        if (k.selloffSub) kpiNodes[0].dd.append(el('small', null, ` ${k.selloffSub}`));
+
+        kpiNodes[1].dt.textContent = t.kpiVol;
+        kpiNodes[1].dd.textContent = k.volRatio;
+
+        kpiNodes[2].dt.textContent = t.kpiPc1;
+        kpiNodes[2].dd.textContent = k.pc1Var;
+
+        kpiNodes[3].dt.textContent = t.kpiExcess;
+        kpiNodes[3].dd.className = st.excessFocal ? 'is-focal' : '';
+        kpiNodes[3].dd.replaceChildren(
+          document.createTextNode(`${k.excessCorr} `),
+          el('small', null, `(${k.sameIndCorr} vs ${k.randCorr})`),
+        );
+
+        orderPrefix.textContent = t.orderPrefix;
+        orderBtns.forEach((btn, idx) => {
+          btn.setAttribute('aria-pressed', idx === activeOrderIdx ? 'true' : 'false');
+          btn.textContent = manifest.orders[idx][lang].label;
+        });
+
+        scaleTitleEl.textContent = st[lang].scale_title;
+        scaleMinEl.textContent = st.scaleMin;
+        scaleMaxEl.textContent = st.scaleMax;
+        axisTitleEl.textContent = od[lang].axisTitle;
+        selloffPinLabel.textContent = t.selloffPin;
+        footLeft.textContent = t.sourceLeft;
+        footRight.textContent = t.sourceRightDefault;
+
+        gutterEl.replaceChildren(...od.labels.map((lbl) => {
+          if (lbl.compact) {
+            return el('div', { className: 'ashare-y-tag is-compact', style: `top:${lbl.yPct}%;` }, lbl[lang].main);
+          }
+          const tag = el('div', { className: 'ashare-y-tag', style: `top:${lbl.yPct}%;` });
+          tag.append(el('b', null, lbl[lang].main), el('span', null, lbl[lang].sub));
+          return tag;
+        }));
+
+        slicesEl.replaceChildren(...od.dividersPct.map((pct) =>
+          el('span', { className: 'ashare-slice', style: `top:${pct}%;` }),
+        ));
+
+        imgEl.src = `${basePath}/${st.key}__${od.key}.webp`;
+        imgEl.alt = t.heatmapAlt(st[lang].name, od[lang].label);
+
+        preload(manifest.stages[(activeStageIdx + 1) % manifest.stages.length].key, od.key);
+        preload(st.key, manifest.orders[(activeOrderIdx + 1) % manifest.orders.length].key);
+        redrawDiag();
+      }
+
+      selectExplorerStage = (idx) => {
+        if (idx < 0 || idx >= manifest.stages.length || idx === activeStageIdx) return;
+        activeStageIdx = idx;
+        render();
+      };
+
+      tabBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => selectExplorerStage(idx));
+        btn.addEventListener('keydown', (evt) => {
+          let next = null;
+          if (evt.key === 'ArrowRight') next = (idx + 1) % tabBtns.length;
+          else if (evt.key === 'ArrowLeft') next = (idx - 1 + tabBtns.length) % tabBtns.length;
+          else if (evt.key === 'Home') next = 0;
+          else if (evt.key === 'End') next = tabBtns.length - 1;
+          if (next !== null) {
+            evt.preventDefault();
+            selectExplorerStage(next);
+            tabBtns[next].focus();
+          }
+        });
+      });
+
+      orderBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          if (activeOrderIdx === idx) return;
+          activeOrderIdx = idx;
+          render();
+        });
+      });
+
+      canvasBox.addEventListener('pointermove', (evt) => {
+        const lang = PAGE_LANG;
+        const r = canvasBox.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const xPct = Math.max(0, Math.min(1, (evt.clientX - r.left) / r.width));
+        const yPct = Math.max(0, Math.min(1, (evt.clientY - r.top) / r.height)) * 100;
+        cursorEl.hidden = false;
+        cursorEl.style.left = `${(xPct * 100).toFixed(2)}%`;
+        const od = manifest.orders[activeOrderIdx];
+        let nearest = od.labels[0];
+        let best = Infinity;
+        for (const lbl of od.labels) {
+          const d = Math.abs(lbl.yPct - yPct);
+          if (d < best) { best = d; nearest = lbl; }
+        }
+        const dayNum = Math.min(manifest.dates.count, Math.max(1, Math.round(xPct * manifest.dates.count) + 1));
+        const ym = approxYm(manifest.dates.start, manifest.dates.end, xPct);
+        footRight.textContent = lang === 'zh'
+          ? `${ym}（第 ${dayNum}/${manifest.dates.count} 日） · ${nearest.zh.main}`
+          : `${ym} (Day ${dayNum}/${manifest.dates.count}) · ${nearest.en.main}`;
+      });
+      canvasBox.addEventListener('pointerleave', () => {
+        cursorEl.hidden = true;
+        footRight.textContent = COPY['zh'].sourceRightDefault;
+      });
+
+      
+      render();
+    })();
+  
+  </script>
+</body>
+</html>

@@ -7,7 +7,9 @@
 const STORAGE_KEY = 'ew-lang';
 
 export function getLang() {
-  return document.documentElement.getAttribute('data-lang') === 'zh' ? 'zh' : 'en';
+  const attr = document.documentElement.getAttribute('data-lang');
+  if (attr === 'zh' || attr === 'en') return attr;
+  return (document.documentElement.lang || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
 }
 
 export function setLang(lang, { persist = true } = {}) {
@@ -110,7 +112,9 @@ function wireMobileMenu() {
 }
 
 function wireLangButtons() {
-  document.querySelectorAll('.ew-lang button[data-lang]').forEach((btn) => {
+  const buttons = document.querySelectorAll('.ew-lang button[data-lang]');
+  if (!buttons.length) return;
+  buttons.forEach((btn) => {
     btn.addEventListener('click', () => setLang(btn.getAttribute('data-lang')));
   });
   setLang(resolveInitialLang(), { persist: false });

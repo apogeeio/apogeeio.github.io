@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>越稀疏，越智能 · Apogee</title>
+  <meta name="description" content="先从RUA说起吧。当前，可以认为RUA的方法，已经刷爆了类似RoboDojo这样的桌面静态场景榜单。在此先明确一下上下文：我们此处的讨论先只从“实际部署后的成功率”来出发。这意味着：我们允许桌面高度，相机标定，或者假设通过深度相机得到的GT深度；">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-fonts-web.css">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-shell.css">
+  <link rel="stylesheet" href="/assets/site-shell.css">
+  <script type="application/json" id="post-meta">{"title": "越稀疏，越智能", "date": "2026-12-04", "author": "Apogee", "lang": "zh", "section": "note", "slug": "sparser-smarter", "url": "/zh/note/sparser-smarter/", "image": "", "description": "先从RUA说起吧。当前，可以认为RUA的方法，已经刷爆了类似RoboDojo这样的桌面静态场景榜单。在此先明确一下上下文：我们此处的讨论先只从“实际部署后的成功率”来出发。这意味着：我们允许桌面高度，相机标定，或者假设通过深度相机得到的GT深度；", "counterpart": "/note/sparser-smarter/"}</script>
+
+</head>
+<body data-lang="zh" data-section="note" data-counterpart="/note/sparser-smarter/">
+  <div id="site-header"></div>
+
+  <div class="ew-page">
+    <nav class="ew-crumb" aria-label="Breadcrumb">
+      <a href="/zh/note/">随笔</a>
+      <span>/</span>
+      <span>越稀疏，越智能</span>
+    </nav>
+
+    <header class="ew-head">
+      <div class="ew-eyebrow">
+        <span>2026-12-04 · Apogee</span>
+        <div class="ew-lang" role="group" aria-label="Language"><a href="/zh/note/sparser-smarter/" aria-current="page">中文</a><a href="/note/sparser-smarter/" lang="en">EN</a></div>
+      </div>
+      <h1>越稀疏，越智能</h1>
+    </header>
+
+
+
+    <main class="ew-main">
+<p>先从RUA说起吧。</p>
+<p>当前，可以认为RUA的方法，已经刷爆了类似RoboDojo这样的桌面静态场景榜单。在此先明确一下上下文：我们此处的讨论先只从“实际部署后的成功率”来出发。这意味着：我们允许桌面高度，相机标定，或者假设通过深度相机得到的GT深度；我们允许rollout 和自进化之类的东西，我们只在乎实操的成功率而不在乎学术上的“训练/测试集”等等隔离。总之只要是现实中一台真机能够满足的条件，我们都满足和允许。在这种前提条件下，可以认为RUA的方法在桌面静态场景已经饱和。</p>
+<p>RUA的优势大家都很熟悉了：天生的记忆能力，天生的语义理解，天生的泛化性。背靠通用coding Agent海量数据带来的涌现和不断scaling 的潜力。</p>
+<p>但是RUA的缺陷也相当明显。时延和token开销可能是第一个会被想到的，当前最前沿模型例如 Astra 又慢又贵。但是这可能是最小的问题。简单的方法例如降低推理预算，减小上下文窗口，换用较便宜模型等等；复杂一点的方法例如吞吐速率的优化或者蒸馏。总之我认为办法很多，是能够被解决的。</p>
+<p>我认为最大的缺陷是在动态环境中的不足，对应的问题是在交互范式上的，有关视频流或者全双工的问题。</p>
+<p>我们考虑模型的交互方式和架构：类VLA的方式采用的是 frame by frame 的，吞一帧图片吐一个动作的方式。显然它能迅速的感知到外界的变化并调整自己的动作，代价就是记忆问题，所以在长程任务上面临困难。有的方法通过类似的方式接入VLM，让VLM接收单帧图片和instruction 并返回动作。可能辅佐上自己维护的一些history 或者 action chunk 之类的小trick，但总之大差不差。</p>
+<p>泛RUA的方式使用 workspace as harness 的思想，通过读取文件的形式获取输入，通过写代码的方式来获取输出，通过上下文窗口和文件系统来管理历史信息和记忆，不再约束模型与外界的交互方式，让模型能够放开手脚，前沿模型的智能得到了充分发挥。bash + file is all you need。它的优势显而易见：1 天然的记忆友好。大上下文窗口和文件系统，理论上能够允许模型处理相当长程的记忆和历史信息。 2 天然的跨本体性。机械臂型号、传感器等等改起来非常方便。也很容易换VLM。 但是我认为这种交互存在一个致命的缺陷：输入输出的间接性。可能主要是输入的间接性。</p>
+<p>具体来说，类似摄像头视频流之类的传感器输入显然不可能全部进入VLM的上下文。VLM会自行选择性读取想要了解的内容。这种方式允许VLM以非常高的自由度，读取历史的信息或者对原始传感器数据做相应后处理，例如点云反解。然而它终究是间接的，这就意味着模型通过编写代码，将自己的智能传递或让渡了一部分出去，自己构建了一个system 1 ，之后再挑选和读取相关信息到上下文窗口。模型实际上是先让视频流信息经过了某种挑选，再详细看关键帧。原本的高频高冗余的信息经过了某种稀疏化，变成了低频的关键的语义友好的信息。</p>
+<p>那么问题的关键就在于：你是否相信模型的智能能够很好的传递到它自己编写的工具和代码当中？这种稀疏化和语义友好化能够被模型写的代码和程序很好的完成吗？</p>
+<p>从当前情况来看，至少信息加工和语义友好化的部分，模型做的很不错。原始RGB信息被裁剪放大或者加上辅助线，被加上深度信息来转换成点云，点云又进一步被用于避障规划等等工作。这让我联想到CV问题的Agent解法：给定RGB图片，Agent先将其转换为blender中的场景，再借助blender来输出语义分割和深度等等信息。image2blender2anything。这听起来是make sense 的。各种工具很好的作为了模型认知能力和智能的外延。</p>
+<figure class="ew-viz">
+  <img src="assets/image-to-blender.png" alt="image-to-Blender 案例（来源：X @wenhaocha1）" class="ew-fig-img" loading="lazy">
+  <figcaption>image-to-Blender 案例（来源：X @wenhaocha1）</figcaption>
+</figure>
+<p>问题在于：稀疏化的层面模型又做的如何呢？至少在视觉层面，人类接受视频流的方式显然是高度稀疏的，大量冗余信息被丢弃，只有非常非常少的部分被注意到并进行更进一步的处理。对于静态场景，模型大可以将视频流全部存下来，然后进行某种处理来提取相应关键信息。问题是动态的情况下又如何？</p>
+<p>例如打篮球。假设我们用RUA的方式需要模型完成打篮球的任务，并且假设模型的思考和代码编写等等延时都是几乎瞬时的。它能打好篮球比赛吗？好像不行。受限的上下文窗口意味着模型不可能“看到”当前的场景。它必须通过某种预处理或者间接的方式获取到自己感兴趣的内容。这种稀疏化的工具能够被模型很好的编写出来吗？模型能够很好的让渡自己的智能，将这种稀疏化的工具作为自己认知能力的延伸吗？</p>
+<p>很多让大模型来玩游戏的尝试，例如Astra玩MC，也会遇到类似的问题。它的本质在于，当模型处在一个高度变化的动态场景时，它必须是某种能够接收流式输入的，全双工的系统。VLA在处理动态性的方面其实做的不错，如果解决了记忆和泛化性的话它就非常棒。而RUA目前看来好像不太行。而当前的很多榜单都属于静态范畴，没有检验模型应对实时变化和动态场景的能力。外在的表现就是，模型可以花费半个小时来捡一个瓶子，同时依旧拿到满分。</p>
+<p>推而广之，最大的点就在于：智能本身就意味着强大的稀疏化能力。越稀疏，越智能。语言是稀疏的。相较于图片视频或者其他具身数据，代码和文章都高度凝练、语义友好、信噪比高。image2blender2anything 是稀疏的。它提取图像中的主要物体和对象等等低频内容，将高频的包含冗余信息的image转换为了低频的blender。RUA是稀疏的。它允许模型通过间接的低频的方式完成输入输出的交互，通过几行代码实现几百几千个action chunk 的工作。</p>
+<p>它是某种去噪、提取、规整、凝练的过程。有点像VAE或者 encoder-decoder 的思想：把原始输入转化提取到某种隐空间，这可能也看作是一种稀疏化的过程。有点像世界模型的想法：不去直接建模可能很复杂的“输入-&gt;输出”映射，而是先从大量数据中建模某个低频的、规整的世界，再从世界中得到我们想要的输出。就好像image2blender2anything的想法，以及下面从input 提取 condition 然后再重建的想法一样。通过某种中间态瓶颈来进行滤波。</p>
+<figure class="ew-viz">
+  <img src="assets/video-conditioning-reconstruction.png" alt="从输入视频提取稀疏条件（文本、单帧、线稿）再重建的流程示意" class="ew-fig-img" loading="lazy">
+  <figcaption>从输入视频提取稀疏条件（文本、单帧、线稿）再重建的流程示意</figcaption>
+</figure>
+<p>也可以认为这就是“压缩即智能” 的观点，不过是换了一种表述。这种视角或许尤其在CV和具身任务中会很重要，因为不论是图像还是视频都是高度冗余的，必须要通过稀疏化的提取。RUA能做到这一点吗？还是说我们需要更换ReAct架构，或者对模型的架构做相关调整和训练？</p>
+
+    </main>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script type="module" src="/assets/site-boot.mjs"></script>
+
+</body>
+</html>

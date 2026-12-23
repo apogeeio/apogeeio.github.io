@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Astra rebuilt Nanshan University Town overnight. · Apogee</title>
+  <meta name="description" content="Astra spent the night on this one. Roughly 16 billion theoretical triangles, an 814 MiB UE scene package, a 1.1 GB Blender project, and over 30 FPS at 2K on a single RTX 5090.">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-fonts-web.css">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-shell.css">
+  <link rel="stylesheet" href="/assets/site-shell.css">
+  <script type="application/json" id="post-meta">{"title": "Astra rebuilt Nanshan University Town overnight.", "date": "2026-12-15", "author": "Apogee", "lang": "en", "section": "blog", "slug": "nanshan-campus", "url": "/blog/nanshan-campus/", "image": "/assets/nanshan-campus/cover.jpg", "description": "Astra spent the night on this one. Roughly 16 billion theoretical triangles, an 814 MiB UE scene package, a 1.1 GB Blender project, and over 30 FPS at 2K on a single RTX 5090.", "counterpart": "/zh/blog/nanshan-campus/"}</script>
+  <link rel="stylesheet" href="/assets/nanshan-campus/viewer.css">
+</head>
+<body data-lang="en" data-section="blog" data-counterpart="/zh/blog/nanshan-campus/">
+  <div id="site-header"></div>
+
+  <div class="ew-page">
+    <nav class="ew-crumb" aria-label="Breadcrumb">
+      <a href="/blog/">Blog</a>
+      <span>/</span>
+      <span>Astra rebuilt Nanshan University Town overnight.</span>
+    </nav>
+
+    <header class="ew-head">
+      <div class="ew-eyebrow">
+        <span>2026-12-15 · Apogee</span>
+        <div class="ew-lang" role="group" aria-label="Language"><a href="/zh/blog/nanshan-campus/" lang="zh">中文</a><a href="/blog/nanshan-campus/" aria-current="page">EN</a></div>
+      </div>
+      <h1>Astra rebuilt Nanshan University Town overnight.</h1>
+    </header>
+
+
+
+    <main class="ew-main">
+<p>Astra spent the night on this one. Roughly 16 billion theoretical triangles, an 814 MiB UE scene package, a 1.1 GB Blender project, and over 30 FPS at 2K on a single RTX 5090. Since it’s a 3D model, of course you can edit it, fine-tune it, export depth maps and instance masks, and use it as a simulation environment to train drones or robots.</p>
+<figure class="ef-figure campus" id="campus-video-figure">
+<video id="campus-film" controls playsinline preload="none" poster="/assets/nanshan-campus/cover.jpg" src="/assets/nanshan-campus/flyover.webm" aria-label="UE5 flyover · 30 seconds"></video>
+<figcaption>UE5 flyover · 30 seconds　<a href="/assets/nanshan-campus/index.html">Full tour in Chinese ↗</a></figcaption>
+<details class="ef-more ef-fallback"><summary>Still image</summary><img loading="lazy" src="/assets/nanshan-campus/cover.jpg" alt="University Town stadium"></details>
+</figure>
+<p>There’s not much to say about the process. I told Astra to go find its own references online and model Shenzhen University Town. Make it as realistic as possible, down to the tiniest detail. Cinematic. Make me think it’s real. The rest was a handful of little tricks, like having it send out another agent to find flaws, then letting the two halves of its brain go back and forth checking and tweaking things. It built the model in Blender first, then brought the finished scene into UE5.</p>
+<figure class="ef-figure campus" id="campus-overhead-figure">
+<div id="campus-split"></div>
+<figcaption>Drag the divider to compare Blender (left) with UE5 (right).</figcaption>
+<details class="ef-more ef-fallback"><summary>Still image</summary><img loading="lazy" src="/assets/nanshan-campus/ue-ortho.webp" alt="University Town from above"></details>
+</figure>
+<p>A few thoughts. I’d give Astra and other general-purpose coding agents at least 80 out of 100 for modeling by now, no question. I’ve had my fill of being so blown away I collapse into a chair. Here’s where I think they still fall short.</p>
+<ol>
+<li>Realism. It still looks very much like a model. One glance at the roads, the trees, and a lot of the other details gives it away. I started building these environments to train and test drones in simulation, so I pay particular attention to how well things transfer to the real world.</li>
+<li>Motion. People walking and cars driving around still look pretty rough. A lot of the gorgeous demos out there are static or nearly so.</li>
+<li>It’s pretty bad at UE.</li>
+</ol>
+<figure class="ef-figure campus" id="campus-panorama-figure">
+<div id="campus-roam"></div>
+<figcaption>Pick one of 20 viewpoints at 16, 32 or 64 metres above ground. Drag to look around. Switch engines to keep the same view.</figcaption>
+<details class="ef-more ef-fallback"><summary>Still image</summary><img loading="lazy" src="/assets/nanshan-campus/library.jpg" alt="View from the south bank by the library"></details>
+</figure>
+<p>Put those together and try asking it to model a person in motion whose every gesture could pass for the real thing. It can’t do that yet. At least, I tried and couldn’t get it to work. My hunch is that it comes down to the underlying model. It’s a bit like Blender versus UE. It knows Blender without being taught, and I can barely get it to use UE no matter how much I tweak things.</p>
+<p>Just a few observations. I’m not rooting for any particular outcome. What it can do and where it hits a wall both seem pretty clear to me. Of course, maybe I just don’t know how to use it. Has anyone managed to get Astra to build a bustling city street that could pass for the real thing? Give me a reason to collapse into my chair again.</p>
+
+    </main>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script type="module" src="/assets/site-boot.mjs"></script>
+  <script src="/assets/nanshan-campus/viewer.js" defer></script>
+</body>
+</html>

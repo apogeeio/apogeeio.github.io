@@ -20,6 +20,7 @@ from pathlib import Path
 from string import punctuation
 from urllib.parse import quote, unquote, urlsplit
 
+from html_post import parse_html_post
 from new_post import (
     CODE_BLOCK_RE,
     DETAIL_PLACEHOLDER_RE,
@@ -444,7 +445,14 @@ def resolve_images(
 
         mapped = (image_map or {}).get(source)
         names = [Path(unquote(urlsplit(name).path)).expanduser() for name in (mapped, source) if name]
-        candidates = [root / name for name in names for root in roots]
+        repo_root = Path(__file__).resolve().parent.parent
+        candidates = []
+        for name in names:
+            if name.is_absolute():
+                candidates.append(repo_root / str(name).lstrip("/"))
+                candidates.append(name)
+            else:
+                candidates.extend(root / name for root in roots)
         path = next((candidate.resolve() for candidate in candidates if candidate.is_file()), None)
         if path is None:
             raise FileNotFoundError(f"Cannot resolve image {source!r} (searched {', '.join(map(str, roots))})")
@@ -454,14 +462,19 @@ def resolve_images(
             raise ValueError(f"Xiaohongshu requires a static image; found {source}")
         if png_dir and (suffix == ".webp" or (is_l1 and suffix != ".png")):
             if path not in converted:
-                from PIL import Image
-
                 png_dir.mkdir(parents=True, exist_ok=True)
                 dest = png_dir / path.with_suffix(".png").name
                 if dest in converted.values():
                     dest = png_dir / f"{path.stem}-{sha256(os.fsencode(path)).hexdigest()[:8]}.png"
-                with Image.open(path) as image:
-                    image.save(dest, format="PNG")
+                try:
+                    from PIL import Image
+                    with Image.open(path) as image:
+                        image.save(dest, format="PNG")
+                except ModuleNotFoundError:
+                    if shutil.which("sips"):
+                        subprocess.run(["sips", "-s", "format", "png", str(path), "--out", str(dest)], check=True, stdout=subprocess.DEVNULL)
+                    else:
+                        raise
                 converted[path] = dest
             path = converted[path]
         resolved_files.append(path)
@@ -853,8 +866,13 @@ def export_all(
     xhs_title: str | None = None,
     xhs_include_tldr_on_card1: bool = True,
 ) -> dict:
-    qmd_text = qmd_path.read_text(encoding="utf-8")
-    _, meta, qmd_body = parse_frontmatter(qmd_text)
+    raw_text = qmd_path.read_text(encoding="utf-8")
+    if qmd_path.suffix.lower() == ".html":
+        meta, qmd_body = parse_html_post(raw_text)
+        qmd_text = qmd_body
+    else:
+        _, meta, qmd_body = parse_frontmatter(raw_text)
+        qmd_text = raw_text
     source_body, source_title = "", None
     vault = DEFAULT_VAULT
     if obsidian_path is not None:

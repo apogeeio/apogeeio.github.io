@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Sparser, the Smarter · Apogee</title>
+  <meta name="description" content="Let&#x27;s start with RUA. At this point, it is fair to say that RUA-style methods have effectively saturated static tabletop benchmarks like RoboDojo. Let&#x27;s clarify the context first: here we are evaluating purely from the standpoint of real-world deployment success rate.">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-fonts-web.css">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-shell.css">
+  <link rel="stylesheet" href="/assets/site-shell.css">
+  <script type="application/json" id="post-meta">{"title": "The Sparser, the Smarter", "date": "2026-12-04", "author": "Apogee", "lang": "en", "section": "note", "slug": "sparser-smarter", "url": "/note/sparser-smarter/", "image": "", "description": "Let's start with RUA. At this point, it is fair to say that RUA-style methods have effectively saturated static tabletop benchmarks like RoboDojo. Let's clarify the context first: here we are evaluating purely from the standpoint of real-world deployment success rate.", "counterpart": "/zh/note/sparser-smarter/"}</script>
+
+</head>
+<body data-lang="en" data-section="note" data-counterpart="/zh/note/sparser-smarter/">
+  <div id="site-header"></div>
+
+  <div class="ew-page">
+    <nav class="ew-crumb" aria-label="Breadcrumb">
+      <a href="/note/">Note</a>
+      <span>/</span>
+      <span>The Sparser, the Smarter</span>
+    </nav>
+
+    <header class="ew-head">
+      <div class="ew-eyebrow">
+        <span>2026-12-04 · Apogee</span>
+        <div class="ew-lang" role="group" aria-label="Language"><a href="/zh/note/sparser-smarter/" lang="zh">中文</a><a href="/note/sparser-smarter/" aria-current="page">EN</a></div>
+      </div>
+      <h1>The Sparser, the Smarter</h1>
+    </header>
+
+
+
+    <main class="ew-main">
+<p>Let's start with RUA.</p>
+<p>At this point, it is fair to say that RUA-style methods have effectively saturated static tabletop benchmarks like RoboDojo. Let's clarify the context first: here we are evaluating purely from the standpoint of real-world deployment success rate. That means we allow table height, camera calibration, or ground-truth depth obtained from a depth camera; we allow rollouts and self-evolution—we only care about practical execution success rather than academic train/test isolation. In short, any condition that a real robot in the physical world can legitimately satisfy is fair game. Under these premises, RUA-style methods can be considered saturated on static tabletop tasks.</p>
+<p>RUA's advantages are already well known: native memory, native semantic understanding, and native generalization—backed by the emergent capabilities and ongoing scaling potential of general-purpose coding agents trained on massive corpora.</p>
+<p>Yet RUA's weaknesses are just as obvious. Latency and token cost are probably the first things people think of—frontier models like Astra are both slow and expensive. Still, that may be the smallest problem. Simple mitigations include lowering reasoning budgets, trimming context windows, or swapping in cheaper models; more involved solutions include throughput optimization or distillation. Overall, there are plenty of levers here, and I think it is solvable.</p>
+<p>In my view, the biggest weakness lies in dynamic environments—a fundamental issue of interaction paradigm, namely streaming video input and full-duplex control.</p>
+<p>Compare the interaction paradigms and architectures. VLA-style approaches operate frame by frame: take in an image frame, emit an action. Naturally, they can perceive environmental changes rapidly and adjust immediately, at the cost of memory—which makes long-horizon tasks difficult. Other methods plug a VLM into a similar loop, feeding it a single frame plus an instruction to return an action, perhaps augmented with a bit of hand-maintained history or action chunking, though the gist remains much the same.</p>
+<p>Broadly RUA-style methods follow the "workspace as harness" philosophy: reading files for input, writing code for output, and using the context window plus filesystem to manage history and memory. By lifting rigid constraints on how the model interacts with the world, frontier intelligence gets room to breathe—<em>bash + file is all you need</em>. Its advantages are clear: (1) naturally memory-friendly, since a large context window and filesystem theoretically support very long-horizon history; and (2) naturally cross-embodiment, making it easy to swap robot arms, sensors, or underlying VLMs. Yet I believe this paradigm has a fatal flaw: the indirectness of I/O—especially the indirectness of input.</p>
+<p>Specifically, raw sensor streams like camera video obviously cannot be stuffed wholesale into a VLM's context window. Instead, the VLM selectively reads whatever it wants to inspect. That grants tremendous freedom to query past state or post-process raw sensor data—for example, back-projecting into point clouds. Even so, it remains indirect: by writing code, the model delegates or hands off part of its intelligence, constructing a System 1 of its own, and then selectively pulling relevant summaries into its context window. In effect, the model first filters the video stream through some selection mechanism before inspecting key frames closely. High-frequency, high-redundancy sensory data is sparsified into low-frequency, semantically friendly signals.</p>
+<p>So the crux of the question is: do you believe a model's intelligence can be faithfully transferred into the tools and code it writes? Can this sparsification and semantic distillation be carried out well by programs the model authors?</p>
+<p>From what we see today, models are already quite good at the information-processing and semantic-friendly side. Raw RGB images get cropped, zoomed, overlaid with guide lines, fused with depth into point clouds, and fed into collision-avoidance planners. This reminds me of agentic approaches to computer vision: given an RGB image, an agent first reconstructs it as a Blender scene, then uses Blender to render semantic segmentation masks, depth maps, and more—<em>image2blender2anything</em>. That makes a lot of sense: tools genuinely act as an extension of the model's cognition and intelligence.</p>
+<figure class="ew-viz">
+  <img src="../../zh/note/sparser-smarter/assets/image-to-blender.png" alt="Image-to-Blender demo (source: @wenhaocha1 on X)" class="ew-fig-img" loading="lazy">
+  <figcaption>Image-to-Blender demo (source: @wenhaocha1 on X)</figcaption>
+</figure>
+<p>The harder question is: how well do models handle the <em>sparsification</em> side? Visually, at least, human perception of continuous video streams is extraordinarily sparse—vast amounts of redundant information are discarded, and only a tiny fraction ever receives attention and deeper processing. In static scenes, a model can comfortably record everything and post-process it later to extract what matters. What happens in dynamic scenes?</p>
+<p>Take playing basketball. Suppose we ask an RUA-style agent to play basketball, and even assume its thinking and code-writing latency is nearly instantaneous. Could it play well? Probably not. A bounded context window means the model cannot truly "see" the live scene; it must rely on some indirect preprocessing pipeline to surface what it cares about. Can a model actually write such a sparsification tool well? Can it effectively delegate its intelligence so that the sparsification pipeline truly extends its own perception?</p>
+<p>Many attempts to have LLMs play real-time games—such as Astra playing Minecraft—run into the exact same wall. At root, operating in a rapidly changing dynamic environment demands a full-duplex system capable of consuming streaming inputs. VLAs actually handle dynamics quite well; if they solved memory and generalization, they would be remarkable. RUA, by contrast, still seems ill-suited here. Meanwhile, most existing benchmarks live in static regimes that never test real-time reactivity—which is why an agent can spend half an hour picking up a single bottle and still earn a perfect score.</p>
+<p>Generalizing further, the deepest point may be this: intelligence itself implies a powerful capacity for sparsification. <strong>The sparser, the smarter.</strong> Language is sparse—compared to images, video, or raw embodied telemetry, code and prose are highly distilled, semantically structured, and high signal-to-noise. <em>image2blender2anything</em> is sparse—extracting low-frequency objects and layout from high-frequency, redundant pixels into a structured Blender scene. RUA is sparse—enabling low-frequency, indirect interaction where a few lines of code accomplish the work of hundreds or thousands of action chunks.</p>
+<p>It is a process of denoising, extraction, regularization, and distillation. It resembles the idea behind VAEs or encoder–decoder architectures: mapping raw inputs into a compact latent space is itself a form of sparsification. It also echoes world models: rather than directly fitting a messy input-to-output mapping, model a low-frequency, structured world from abundant data first, then derive the desired output from that world—much like <em>image2blender2anything</em>, or extracting sparse conditioning signals from an input video before reconstructing it below, filtering through an intermediate bottleneck.</p>
+<figure class="ew-viz">
+  <img src="../../zh/note/sparser-smarter/assets/video-conditioning-reconstruction.png" alt="Extracting sparse conditioning signals (text, a single frame, and a sketch) from an input video for reconstruction" class="ew-fig-img" loading="lazy">
+  <figcaption>Extracting sparse conditioning signals (text, a single frame, and a sketch) from an input video for reconstruction</figcaption>
+</figure>
+<p>You could also view this as simply another phrasing of "compression is intelligence." That lens may matter especially in computer vision and embodied AI, because images and video are massively redundant and demand sparse extraction. Can RUA achieve this as-is? Or do we need to move beyond the ReAct loop—or modify and retrain the model architecture itself?</p>
+
+    </main>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script type="module" src="/assets/site-boot.mjs"></script>
+
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>具身的榜单看着真烧心啊 · Apogee</title>
+  <meta name="description" content="最近看到很多RUA的工作在刷榜单，感觉看着非常烧心。具身任务作为一个需要和环境交互的Agent任务，本来实验设置就已经很复杂很难对齐了。在这过程中，你很难界定哪些是任务能够暴露的上下文和经验，哪些属于特权信息。">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-fonts-web.css">
+  <link rel="stylesheet" href="/assets/web-kit/editorial-shell.css">
+  <link rel="stylesheet" href="/assets/site-shell.css">
+  <script type="application/json" id="post-meta">{"title": "具身的榜单看着真烧心啊", "date": "2026-11-30", "author": "Apogee", "lang": "zh", "section": "note", "slug": "embodied-benchmark-rant", "url": "/zh/note/embodied-benchmark-rant/", "image": "", "description": "最近看到很多RUA的工作在刷榜单，感觉看着非常烧心。具身任务作为一个需要和环境交互的Agent任务，本来实验设置就已经很复杂很难对齐了。在这过程中，你很难界定哪些是任务能够暴露的上下文和经验，哪些属于特权信息。", "counterpart": "/note/embodied-benchmark-rant/"}</script>
+
+</head>
+<body data-lang="zh" data-section="note" data-counterpart="/note/embodied-benchmark-rant/">
+  <div id="site-header"></div>
+
+  <div class="ew-page">
+    <nav class="ew-crumb" aria-label="Breadcrumb">
+      <a href="/zh/note/">随笔</a>
+      <span>/</span>
+      <span>具身的榜单看着真烧心啊</span>
+    </nav>
+
+    <header class="ew-head">
+      <div class="ew-eyebrow">
+        <span>2026-11-30 · Apogee</span>
+        <div class="ew-lang" role="group" aria-label="Language"><a href="/zh/note/embodied-benchmark-rant/" aria-current="page">中文</a><a href="/note/embodied-benchmark-rant/" lang="en">EN</a></div>
+      </div>
+      <h1>具身的榜单看着真烧心啊</h1>
+    </header>
+
+
+
+    <main class="ew-main">
+<p>最近看到很多RUA的工作在刷榜单，感觉看着非常烧心。</p>
+<p>具身任务作为一个需要和环境交互的Agent任务，本来实验设置就已经很复杂很难对齐了。在这过程中，你很难界定哪些是任务能够暴露的上下文和经验，哪些属于特权信息。RUA由于通用codingAgent天生的泛用性，导致只要你想什么额外信息都能很方便地往里塞，比VLA训练容易太多。这就导致很多时候“任务可用的信息”被改变了，做消融的时候你很难说是方法的有效性还是单纯多加了额外的信息。而且很多工作都只会强调方法，背后这种配置上的微调就不怎么说。但是魔鬼往往藏在细节中。</p>
+<p>深度方面：纯RGB，+相机标定，+桌面高度，+相机位姿，+DepthAnything，+真值。哪些算是创新？哪些算是特权信息泄露？例如有的人可能觉得除了纯RGB之外的信息都是特权信息，有的人可能认为加相机标定和桌面高度没啥，毕竟真机上只要在开始任务前调一下就行，也有的人认为可以直接RGB-D，只要真机上有自带深度的摄像头，这种配置就合理。究竟要引入多少算合理，很难去界定。而如果两个方法深度引入程度不同，将它们进行对比来比出个SOTA，其实就不太公平。</p>
+<p>经验方面：只包含任务基本说明上下文，+任务实例，+针对任务实例的总结，+rollout，+针对rollout的总结。其中，相关实例和rollout的隔离：场景层面的隔离，同场景不同task，同task不同seed/layer，相同/不同本体。上面的配置中，哪些属于合理的“训练集”？没有和真正实测场景重叠？积累下来的经验，怎么样确保它真的是泛化的，而不只是一些启发式的，步骤式的“先做A再做B”？</p>
+<p>预算方面：限定现实墙钟时间，限定仿真时间，限定机器人动作预算。结束/终止方面：成功直接终止，失败直接终止，Agent自己判断终止。哪种设置是比较合理的？</p>
+<p>今天看了一篇RUA相关的内容有感而发，我看xhs上之前也有过讨论，例如RoboDojo上，有的方法可能改了预算或者存在特权信息泄露的情况。我觉得RUA本身是一个好方向，有助于实现我们想象中的具身智能。但是这方面的研究工作或许还可以更加严谨一点？如果没有在一个公平的条件和优秀的benchmark上做改进，刷那么多SOTA又有什么意思呢？是否只是一种reward-hacking？上了现实场景就抽风，最后还是只能拿来跳舞后空翻，啥时候能走遍大街小巷走进千家万户</p>
+<p>当然我也知道刷榜这件事早就已经存在，不算什么新鲜事。单纯不吐不快，发发两句牢骚</p>
+
+    </main>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script type="module" src="/assets/site-boot.mjs"></script>
+
+</body>
+</html>
