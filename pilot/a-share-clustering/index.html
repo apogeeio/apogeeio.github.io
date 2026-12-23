@@ -309,10 +309,10 @@
         <aside class="ew-fnote" data-n="1" lang="en">Data sources: Baostock, Tencent Quotes, and TDX, as of the 2026-12-01 market close. For research visualization only; not investment advice.</aside>
 
         <figure class="ew-viz">
-          <img class="ew-fig-img" src="../../zh/blog/a-share-clustering/assets/a_share_10_distributions.png" alt="Distributions of ten metrics for 5,223 A-share stocks" loading="eager">
+          <img class="ew-fig-img" src="./assets/a_share_10_distributions.png" alt="Distributions of ten metrics for 5,223 A-share stocks" loading="eager">
           <figcaption>
-            <span lang="zh">沪深两市 5,223 只 A 股的十项指标分布：青绿色实线为核密度估计（KDE），灰色虚线为经验累积分布（ECDF），深灰色竖线为中位数（P50），红色虚线为参考阈值。</span>
-            <span lang="en">Distributions of ten metrics for 5,223 Shanghai and Shenzhen A-shares: teal curves show kernel density estimates (KDE), dashed gray curves show empirical CDFs (ECDF), charcoal verticals mark medians (P50), and dashed reds mark reference thresholds.</span>
+            <span lang="zh">沪深两市 5,223 只 A 股的十项指标分布：暖炭墨实线与淡米色面积为核密度估计（KDE），暖灰虚线为经验累积分布（ECDF），炭黑竖线为中位数（P50），亮橙虚线为参考阈值。</span>
+            <span lang="en">Distributions of ten metrics for 5,223 Shanghai and Shenzhen A-shares: warm charcoal curves with sand shading show kernel density estimates (KDE), dashed stone curves show empirical CDFs (ECDF), charcoal verticals mark medians (P50), and dashed bright orange lines mark reference thresholds.</span>
           </figcaption>
         </figure>
 
@@ -414,7 +414,7 @@
             <span lang="en">Expand: cleaning threshold distribution checks &amp; step criteria</span>
           </summary>
           <div class="ew-fold-body">
-            <img src="../../zh/blog/a-share-clustering/assets/a_share_cleaning_rationale.png" alt="Cleaning threshold distribution checks" loading="lazy">
+            <img src="./assets/a_share_cleaning_rationale.png" alt="Cleaning threshold distribution checks" loading="lazy">
             <ul lang="zh">
               <li><strong>Step 1（去 ST / *ST，5,223 → 5,031 只）</strong>：剔除执行 ±5% 涨跌停且受保壳/退市博弈主导的 ST / *ST 样本 <code>192</code> 只（<code>3.7%</code>）。</li>
               <li><strong>Step 2（去次新股，5,031 → 4,845 只）</strong>：要求 <code>ipoDate &lt;= 2024-09-01</code>（上市年限 <code>&gt;= 2.25</code> 年，覆盖完整 485 日研究窗及前期 <code>58</code> 日 IPO 波动缓冲），剔除 <code>186</code> 只（<code>3.7%</code>）。</li>
@@ -441,7 +441,7 @@
         <p lang="en">where $\mu_i$ and $\sigma_i$ denote the 485-day mean and population standard deviation of stock $i$.</p>
 
         <figure class="ew-viz">
-          <img class="ew-fig-img" src="../../zh/blog/a-share-clustering/assets/a_share_pool_a_x_price.png" alt="Pool A standardized closing price trajectories vs CSI All-Share" loading="lazy">
+          <img class="ew-fig-img" src="./assets/a_share_pool_a_x_price.png" alt="Pool A standardized closing price trajectories vs CSI All-Share" loading="lazy">
           <figcaption>
             <span lang="zh">Pool A 4,309 只股票标准化复权收盘价的截面中位轨迹与分位带，对照中证全指（<code>sh000985</code>；<code>r = 0.71</code>，PC1 解释 34.1% 方差）。</span>
             <span lang="en">Cross-sectional median and quantile bands of standardized adjusted closes for Pool A (4,309 stocks) alongside CSI All-Share (<code>sh000985</code>; <code>r = 0.71</code>, PC1 variance 34.1%).</span>

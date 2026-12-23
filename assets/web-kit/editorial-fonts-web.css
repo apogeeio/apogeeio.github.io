@@ -1,5 +1,7 @@
 /* Static web deployment font stylesheet (zero-build GitHub Pages / CDN).
-   For offline local preview & Playwright verification via web-kit/serve.mjs,
-   use /__web-kit/editorial-fonts.css instead. */
+   Uses Xiaohongshu Song Serif pairing (Georgia + Source Serif 4 + Songti SC / Noto Serif SC)
+   with JetBrains Mono reserved for code and tabular numeric ticks.
+   For offline local preview on macOS via web-kit/serve.mjs, Georgia + Songti SC render
+   natively and JetBrains Mono loads from /__fonts/. */
 
-@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap');

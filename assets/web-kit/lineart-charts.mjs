@@ -29,7 +29,7 @@ export const LINEART = {
   grid: 'rgba(28,25,23,.12)',
   ref: 'rgba(28,25,23,.42)',
   label: 'rgba(28,25,23,.62)',
-  sans: '"Instrument Sans", "Hanken Grotesk", "PingFang SC", sans-serif',
+  sans: 'Georgia, "Source Serif 4", "Songti SC", "Noto Serif SC", "Source Han Serif SC", STSong, serif',
   mono: '"JetBrains Mono", ui-monospace, monospace',
 };
 
