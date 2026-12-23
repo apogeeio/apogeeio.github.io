@@ -16,17 +16,23 @@
   <style>
     /* Minimal article-specific viewport geometry for the 5×6 heatmap explorer */
     .ashare-matrix {
-      --mx-gutter-w: 122px;
+      --mx-gutter-w: 138px;
       --mx-plot-h: 264px;
       font-variant-numeric: tabular-nums;
     }
-    .ashare-matrix .ew-kpi {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.85fr) minmax(0, 1.45fr);
+    @container (min-width: 581px) {
+      .ashare-matrix .ew-kpi {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.85fr) minmax(0, 1.45fr);
+      }
     }
-    .ashare-matrix .ew-kpi-item dd {
+    .ashare-stage-note {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--ew-ink-3);
       white-space: nowrap;
     }
     .ashare-scale {
+      margin-left: auto;
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -125,14 +131,14 @@
       position: relative;
       width: 100%;
       height: var(--mx-plot-h);
-      border-top: 1px solid var(--ew-rule-2);
-      border-bottom: 1px solid var(--ew-rule);
+      border: 1px solid var(--ew-rule-2);
+      border-radius: 4px;
       cursor: crosshair;
       user-select: none;
       overflow: hidden;
       background: var(--ew-paper-2);
     }
-    .ashare-canvas-box img {
+    .ew-main figure.ew-viz .ashare-canvas-box > img {
       display: block;
       width: 100%;
       height: 100%;
@@ -183,17 +189,18 @@
     .ashare-meta-foot {
       display: flex;
       flex-wrap: wrap;
+      align-items: baseline;
       justify-content: space-between;
       gap: 4px 12px;
-      margin-top: 10px;
-      padding-top: 9px;
-      border-top: 1px solid var(--ew-rule-2);
-      font-size: 12px;
+      margin-top: 6px;
+      padding-top: 0;
+      border-top: 0;
+      font-size: 11.5px;
       color: var(--ew-ink-3);
     }
     .ashare-meta-foot strong {
-      color: var(--ew-ink-2);
-      font-weight: 600;
+      color: var(--ew-ink-3);
+      font-weight: 500;
     }
     .ashare-meta-readout {
       font-family: var(--ew-font-mono);
@@ -238,20 +245,11 @@
         --mx-gutter-w: 84px;
         --mx-plot-h: 210px;
       }
-      .ashare-matrix .ew-kpi {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .ashare-matrix .ew-kpi-item dd {
-        white-space: normal;
-      }
       .ashare-axis-title { font-size: 10px; }
       .ashare-y-tag b { font-size: 10px; }
       .ashare-y-tag span,
       .ashare-y-tag.is-compact { font-size: 9px; }
       .ashare-x-tick[data-mid-hide="true"] { display: none; }
-      .ew-seg-code { font-size: 9.5px; }
-      .ew-seg-name { font-size: 12px; }
-      .ew-main .ew-seg-btn { flex: 1 1 31%; padding: 7px 6px; }
     }
   
   </style>
@@ -268,9 +266,7 @@
 
     <header class="ew-head">
       <div class="ew-eyebrow">
-        
-        <span>2026-12-08 · Apogee</span>
-        <div class="ew-lang" role="group" aria-label="Language"><a href="/zh/blog/a-share-clustering/" lang="zh">中文</a><a href="/blog/a-share-clustering/" aria-current="page">EN</a></div>
+        <time datetime="2026-12-08">2026-12-08</time>
       </div>
       
       <h1>A-Share Market Visualization</h1>
@@ -851,10 +847,16 @@
               transform: `rotate(-24 ${cx} ${BOT + 36})`,
             }, svg);
 
-            const hit = svgEl('rect', {
+            const hitAttrs = {
               x: cx - colW / 2, y: TOP - 10, width: colW, height: BOT - TOP + 85,
               fill: 'transparent', class: 'ashare-diag-hit',
-            }, svg);
+            };
+            if (d.explorerIdx >= 0) {
+              hitAttrs.tabindex = '0';
+              hitAttrs.role = 'button';
+              hitAttrs['aria-label'] = `${d.key} (${lang === 'zh' ? '切换热图' : 'Switch heatmap'})`;
+            }
+            const hit = svgEl('rect', hitAttrs, svg);
 
             bindHit(hit, tip, () => {
               const linkHint = d.explorerIdx >= 0
@@ -865,6 +867,14 @@
             hit.addEventListener('click', () => {
               if (d.explorerIdx >= 0) selectExplorerStage(d.explorerIdx);
             });
+            if (d.explorerIdx >= 0) {
+              hit.addEventListener('keydown', (evt) => {
+                if (evt.key === 'Enter' || evt.key === ' ') {
+                  evt.preventDefault();
+                  selectExplorerStage(d.explorerIdx);
+                }
+              });
+            }
           });
         });
 
@@ -889,6 +899,7 @@
 
       const COPY = {
         zh: {
+          stagePrefix: '特征矩阵',
           orderPrefix: '纵轴排序',
           kpiSelloff: '4·7 横截面均值',
           kpiVol: '双创 / 主板波动比',
@@ -901,6 +912,7 @@
           loadError: '矩阵元数据加载失败，请展开下方“非交互式展示面”。',
         },
         en: {
+          stagePrefix: 'Matrix',
           orderPrefix: 'Order by',
           kpiSelloff: 'Apr 7 Mean Shock',
           kpiVol: '20cm / 10cm Vol Ratio',
@@ -944,21 +956,25 @@
         return;
       }
 
-      const stageNav = el('div', { className: 'ew-seg', role: 'tablist' });
+      const controlStack = el('div', { className: 'ew-control-stack' });
+
+      const stageRow = el('div', { className: 'ew-toolbar' });
+      const stageGroup = el('div', { className: 'ew-bar-group' });
+      const stagePrefix = el('span', { className: 'ew-bar-prefix' });
+      const stagePills = el('div', { className: 'ew-pills ew-pills--mono', role: 'tablist' });
       const tabBtns = manifest.stages.map((st, idx) => {
         const btn = el('button', {
-          type: 'button', className: 'ew-seg-btn', role: 'tab',
+          type: 'button', className: 'ew-pill', role: 'tab',
           'aria-selected': idx === 0 ? 'true' : 'false',
           tabindex: idx === 0 ? '0' : '-1',
           'data-stage': st.key,
-        });
-        const code = el('span', { className: 'ew-seg-code' }, `${st.num} · ${st.key}`);
-        const name = el('span', { className: 'ew-seg-name' });
-        btn.append(code, name);
-        btn._nameEl = name;
-        stageNav.append(btn);
+        }, st.key);
+        stagePills.append(btn);
         return btn;
       });
+      stageGroup.append(stagePrefix, stagePills);
+      const stageNoteEl = el('span', { className: 'ashare-stage-note' });
+      stageRow.append(stageGroup, stageNoteEl);
 
       const kpiRow = el('dl', { className: 'ew-kpi' });
       const kpiNodes = ['selloff', 'vol', 'pc1', 'excess'].map(() => {
@@ -971,18 +987,19 @@
       });
 
       const toolbar = el('div', { className: 'ew-toolbar' });
-      const orderGroup = el('div', { className: 'ew-bar-group', role: 'group' });
+      const orderGroup = el('div', { className: 'ew-bar-group' });
       const orderPrefix = el('span', { className: 'ew-bar-prefix' });
-      orderGroup.append(orderPrefix);
+      const orderPills = el('div', { className: 'ew-pills', role: 'group' });
       const orderBtns = manifest.orders.map((od, idx) => {
         const btn = el('button', {
-          type: 'button', className: 'ew-bar-btn',
+          type: 'button', className: 'ew-pill',
           'aria-pressed': idx === 0 ? 'true' : 'false',
           'data-order': od.key,
         });
-        orderGroup.append(btn);
+        orderPills.append(btn);
         return btn;
       });
+      orderGroup.append(orderPrefix, orderPills);
 
       const scaleTitleEl = el('span', { className: 'ashare-scale-title' });
       const scaleMinEl = el('span');
@@ -1016,7 +1033,7 @@
       const ticksTrack = el('div', { className: 'ashare-x-ticks' });
       manifest.dates.ticks.forEach((tk, idx) => {
         const attrs = { className: `ashare-x-tick is-${tk.align}`, style: `left:${tk.xPct}%;` };
-        if (idx === 5) attrs['data-mid-hide'] = 'true';
+        if (idx % 2 === 1) attrs['data-mid-hide'] = 'true';
         ticksTrack.append(el('span', attrs, tk.label));
       });
       const xAxis = el('div', { className: 'ashare-x-axis' });
@@ -1027,7 +1044,8 @@
       const foot = el('div', { className: 'ashare-meta-foot' });
       foot.append(footLeft, footRight);
 
-      mount.append(stageNav, kpiRow, toolbar, plotHead, plotBody, xAxis, foot);
+      controlStack.append(stageRow, toolbar);
+      mount.append(controlStack, plotHead, plotBody, xAxis, foot, kpiRow);
 
       let activeOrderIdx = 0;
       const preloaded = new Set();
@@ -1046,12 +1064,15 @@
         const od = manifest.orders[activeOrderIdx];
         const k = st.kpi;
 
+        stagePrefix.textContent = t.stagePrefix;
+        stagePills.setAttribute('aria-label', t.stagePrefix);
         tabBtns.forEach((btn, idx) => {
           const active = idx === activeStageIdx;
           btn.setAttribute('aria-selected', active ? 'true' : 'false');
           btn.setAttribute('tabindex', active ? '0' : '-1');
-          btn._nameEl.textContent = manifest.stages[idx][lang].name;
+          btn.setAttribute('title', manifest.stages[idx][lang].name);
         });
+        stageNoteEl.textContent = st[lang].name;
 
         kpiNodes[0].dt.textContent = t.kpiSelloff;
         kpiNodes[0].dd.className = st.selloffAlert ? 'is-alert' : '';
@@ -1072,6 +1093,7 @@
         );
 
         orderPrefix.textContent = t.orderPrefix;
+        orderPills.setAttribute('aria-label', t.orderPrefix);
         orderBtns.forEach((btn, idx) => {
           btn.setAttribute('aria-pressed', idx === activeOrderIdx ? 'true' : 'false');
           btn.textContent = manifest.orders[idx][lang].label;
@@ -1133,6 +1155,19 @@
           if (activeOrderIdx === idx) return;
           activeOrderIdx = idx;
           render();
+        });
+        btn.addEventListener('keydown', (evt) => {
+          let next = null;
+          if (evt.key === 'ArrowRight') next = (idx + 1) % orderBtns.length;
+          else if (evt.key === 'ArrowLeft') next = (idx - 1 + orderBtns.length) % orderBtns.length;
+          else if (evt.key === 'Home') next = 0;
+          else if (evt.key === 'End') next = orderBtns.length - 1;
+          if (next !== null) {
+            evt.preventDefault();
+            activeOrderIdx = next;
+            render();
+            orderBtns[next].focus();
+          }
         });
       });
 

@@ -10,13 +10,11 @@ const nav = isZh
       { id: 'home', label: '主页', href: '/zh/' },
       { id: 'blog', label: '博客', href: '/zh/blog/' },
       { id: 'note', label: '随笔', href: '/zh/note/' },
-      { id: 'lang', label: 'EN', href: counterpart },
     ]
   : [
       { id: 'home', label: 'Home', href: '/' },
       { id: 'blog', label: 'Blog', href: '/blog/' },
       { id: 'note', label: 'Note', href: '/note/' },
-      { id: 'lang', label: '中文', href: counterpart },
     ];
 
 initEditorialPage({
@@ -38,9 +36,20 @@ if (footMeta && !footMeta.querySelector('a[href*="github.com/apogeeio"]')) {
   footMeta.prepend(gh);
 }
 
-// Mark main language switch nav link with lang attribute for accessibility
-const langNav = document.querySelector(`.ew-nav a[href="${counterpart}"]`);
-if (langNav) langNav.setAttribute('lang', isZh ? 'en' : 'zh');
+// Inject unified language switch capsule into the fixed top-right nav slot
+const navEl = document.getElementById('ew-site-nav');
+if (navEl && !navEl.querySelector('.ew-lang')) {
+  const zhHref = isZh ? location.pathname : counterpart;
+  const enHref = isZh ? counterpart : location.pathname;
+  const pill = document.createElement('div');
+  pill.className = 'ew-lang ew-topbar-lang';
+  pill.setAttribute('role', 'group');
+  pill.setAttribute('aria-label', 'Language');
+  pill.innerHTML = isZh
+    ? `<a href="${zhHref}" aria-current="page">中文</a><a href="${enHref}" lang="en">EN</a>`
+    : `<a href="${zhHref}" lang="zh">中文</a><a href="${enHref}" aria-current="page">EN</a>`;
+  navEl.append(pill);
+}
 
 const main = document.querySelector('.ew-main');
 if (main) {

@@ -14,26 +14,26 @@
 :root {
   color-scheme: light dark;
   --paper: #FFFFFF;
-  --paper-2: #F8F9FA;
-  --paper-3: #F1F3F4;
-  --ink: #202124;
-  --ink-2: #3C4043;
-  --ink-3: #5F6368;
-  --rule: #DADCE0;
-  --rule-2: #E8EAED;
-  --accent: #1A73E8;
-  --accent-hover: #1967D2;
-  --accent-soft: rgba(26, 115, 232, 0.08);
-  --link-line: rgba(26, 115, 232, 0.35);
-  --mint: #D3E3FD;
-  --mint-2: #C2D7FB;
-  --mint-ink: #041E49;
-  --tint: #E8F0FE;
-  --tint-ink: #0B57D0;
-  --deep: #202124;
-  --deep-ink: #E8EAED;
-  --deep-muted: #9AA0A6;
-  --deep-rule: #3C4043;
+  --paper-2: #FAF8F5;
+  --paper-3: #F3EFEA;
+  --ink: #1C1917;
+  --ink-2: #443E3A;
+  --ink-3: #78716C;
+  --rule: #DDD6CE;
+  --rule-2: #ECE7E1;
+  --accent: #D4470C;
+  --accent-hover: #B53806;
+  --accent-soft: rgba(255, 99, 31, 0.10);
+  --link-line: rgba(212, 71, 12, 0.34);
+  --mint: #FDE7DA;
+  --mint-2: #FAD4BF;
+  --mint-ink: #9E2F04;
+  --tint: #FFF1E8;
+  --tint-ink: #B53806;
+  --deep: #1C1917;
+  --deep-ink: #FAF8F5;
+  --deep-muted: #A89F96;
+  --deep-rule: #3A3430;
   --chart-blue: #1A73E8;
   --chart-teal: #00A5A6;
   --chart-green: #1E8E3E;
@@ -43,7 +43,7 @@
   --chart-red: #D93025;
   --chart-brown: #8D6E63;
   --reading-width: 760px;
-  --reading-font: 'Hanken Grotesk', system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --reading-font: Georgia, "Source Serif 4", "Songti SC", "Noto Serif SC", "Source Han Serif SC", STSong, serif;
   --mono-font: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -76,26 +76,26 @@
 html[data-theme="light"] {
   color-scheme: light;
   --paper: #FFFFFF;
-  --paper-2: #F8F9FA;
-  --paper-3: #F1F3F4;
-  --ink: #202124;
-  --ink-2: #3C4043;
-  --ink-3: #5F6368;
-  --rule: #DADCE0;
-  --rule-2: #E8EAED;
-  --accent: #1A73E8;
-  --accent-hover: #1967D2;
-  --accent-soft: rgba(26, 115, 232, 0.08);
-  --link-line: rgba(26, 115, 232, 0.35);
-  --mint: #D3E3FD;
-  --mint-2: #C2D7FB;
-  --mint-ink: #041E49;
-  --tint: #E8F0FE;
-  --tint-ink: #0B57D0;
-  --deep: #202124;
-  --deep-ink: #E8EAED;
-  --deep-muted: #9AA0A6;
-  --deep-rule: #3C4043;
+  --paper-2: #FAF8F5;
+  --paper-3: #F3EFEA;
+  --ink: #1C1917;
+  --ink-2: #443E3A;
+  --ink-3: #78716C;
+  --rule: #DDD6CE;
+  --rule-2: #ECE7E1;
+  --accent: #D4470C;
+  --accent-hover: #B53806;
+  --accent-soft: rgba(255, 99, 31, 0.10);
+  --link-line: rgba(212, 71, 12, 0.34);
+  --mint: #FDE7DA;
+  --mint-2: #FAD4BF;
+  --mint-ink: #9E2F04;
+  --tint: #FFF1E8;
+  --tint-ink: #B53806;
+  --deep: #1C1917;
+  --deep-ink: #FAF8F5;
+  --deep-muted: #A89F96;
+  --deep-rule: #3A3430;
 }
 
 html[data-theme="dark"] {
@@ -1345,7 +1345,7 @@ button[aria-pressed=true] { color:var(--accent); border-color:currentColor }
 .map svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 .pin { font: 11px var(--mono-font); border-radius:50%; width:26px; height:26px; position:absolute;
        transform:translate(-50%,-50%); border:none; box-shadow:0 0 4px #333 }
-.pin[aria-pressed=true] { color:white; background:#145ccc; z-index:2 }
+.pin[aria-pressed=true] { color:white; background:#FF631F; z-index:2 }
 canvas { width:100%; display:block; touch-action:none; cursor:grab; background:var(--paper-2) }
 .cardinal { position:absolute; bottom:8px; left:8px; background:#000a; color:white; font-size:13px;
             text-align:center; border-bottom:3px solid white; pointer-events:none }
@@ -1369,7 +1369,7 @@ video { aspect-ratio:16/9; background:#151719 }
 #roam .roam { grid-template-columns:minmax(0, 4fr) minmax(0, 7fr) }
 .pin { width:21px; height:21px; font-weight:600; color:#142430; background:#fff; font-size:10px }
 .pin:hover { z-index:3; transform:translate(-50%,-50%) scale(1.18) }
-.pin[aria-pressed=true] { background:#165cbc; color:white; outline:2px solid white }
+.pin[aria-pressed=true] { background:#FF631F; color:white; outline:2px solid white }
 .map { overflow:hidden }
 .ap-main section { margin-top:66px }
 canvas { aspect-ratio:16/9 }
@@ -1380,22 +1380,26 @@ canvas { aspect-ratio:16/9 }
 #metrics :is(th,td):not(:first-child) { text-align:right }
 @media(max-width:760px) { #roam .roam { grid-template-columns:1fr } .data { grid-template-columns:repeat(2,1fr) } .ap-main section { margin-top:40px } }
 
-.panorama-tools {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;margin:12px 0}
-.panorama-tools .controls {margin:0;gap:14px}
-.panorama-tools button {min-height:36px}
-.panorama-points.controls {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 14px;align-items:stretch}
+.panorama-tools {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:12px 0 10px}
+.panorama-tools .controls {display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;margin:0;padding:2.5px;border-radius:999px;background:var(--paper-3)}
+.panorama-tools .controls button {border:0;border-radius:999px;background:transparent;color:var(--ink-2);padding:3.5px 11px;min-height:26px;font-size:12px;font-weight:500;line-height:1.3;transition:background-color .14s ease,color .14s ease,box-shadow .14s ease}
+.panorama-tools .controls button:hover:not([aria-pressed=true]) {color:var(--ink);background:rgba(255,255,255,.55)}
+.panorama-tools .controls button[aria-pressed=true] {background:var(--paper);color:var(--accent);font-weight:600;box-shadow:0 1px 2px rgba(28,25,23,.08),0 0 0 1px rgba(28,25,23,.06)}
+.map, canvas {border-radius:6px;overflow:hidden}
+.panorama-points.controls {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;align-items:stretch;padding:6px;margin:0;border-radius:12px;background:var(--paper-2)}
 .panorama-points.english {grid-template-columns:repeat(4,minmax(0,1fr))}
-.panorama-points.controls button {text-align:left;display:flex;align-items:center;gap:.55em;min-height:38px;line-height:1.35;font-size:14px}
+.panorama-points.controls button {text-align:left;display:flex;align-items:baseline;gap:6px;min-height:32px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--ink-2);line-height:1.3;font-size:13px;transition:background-color .14s ease,color .14s ease,box-shadow .14s ease}
 .panorama-points button[hidden] {display:none}
-.panorama-points button span {font-variant-numeric:tabular-nums;color:var(--ink-3)}
-.panorama-points button[aria-pressed=true] span {color:inherit}
-.panorama-points button:hover,.panorama-tools button:hover {color:var(--accent)}
-.panorama-points button:focus-visible,.panorama-tools button:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
-.panorama-status.controls {justify-content:space-between;gap:4px 12px}
+.panorama-points button span {font-family:var(--mono-font);font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink-3);flex:none}
+.panorama-points button[aria-pressed=true] {background:var(--paper);color:var(--accent);font-weight:600;box-shadow:0 1px 2px rgba(28,25,23,.08),0 0 0 1px rgba(28,25,23,.06)}
+.panorama-points button[aria-pressed=true] span {color:var(--accent)}
+.panorama-points button:hover:not([aria-pressed=true]) {background:rgba(255,255,255,.72);color:var(--ink)}
+.panorama-points button:focus-visible,.panorama-tools button:focus-visible {outline:2px solid #FF631F;outline-offset:1px}
+.panorama-status.controls {justify-content:space-between;align-items:baseline;gap:4px 12px;margin:10px 0 8px;font-size:13px;color:var(--ink-2)}
+.panorama-status .note {font-family:var(--mono-font);font-size:12px;color:var(--ink-3)}
 @media(max-width:760px){
-  .panorama-points.controls {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}
-  .panorama-tools .controls {gap:12px}
-  .panorama-tools button,.panorama-points.controls button {min-height:42px}
+  .panorama-points.controls,.panorama-points.english {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;padding:5px}
+  .panorama-points.controls button {min-height:36px;font-size:12.5px;padding:6px 7px}
 }
 </style>
 </head>
@@ -1586,7 +1590,7 @@ const svg=document.createElementNS(ns,'svg'), sector=document.createElementNS(ns
 map.append(svg);
 svg.append(sector);
 sector.id='map-fov';
-sector.setAttribute('fill','#448aff88');
+sector.setAttribute('fill','rgba(255, 99, 31, 0.36)');
 sector.setAttribute('stroke','white');
 const pins={};
 const canvas=add(group,'canvas');

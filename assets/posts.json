@@ -60,18 +60,6 @@
     "counterpart": "/blog/"
   },
   {
-    "title": "A股大盘可视化",
-    "date": "2026-12-08",
-    "author": "Apogee",
-    "lang": "zh",
-    "section": "blog",
-    "slug": "a-share-clustering",
-    "image": "/zh/blog/a-share-clustering/assets/a_share_pool_a_x_price.png",
-    "description": "对于 A 股市场包括日线在内的各项指标，我们将其作为一个数据挖掘任务来看待，采用了各种清洗、预处理、降维、可视化的工作，进行各个股票之间相似度比较和聚类的操作，得到了一些有趣的结论。",
-    "counterpart": "/blog/a-share-clustering/",
-    "url": "/zh/blog/a-share-clustering/"
-  },
-  {
     "title": "A-Share Market Visualization",
     "date": "2026-12-08",
     "author": "Apogee",
@@ -82,6 +70,18 @@
     "description": "Treating daily prices and fundamentals across the A-share market as a data mining task, we walk through universe cleaning, preprocessing, dimensionality reduction, and visualization to study stock-to-stock similarity and clustering structure.",
     "counterpart": "/zh/blog/a-share-clustering/",
     "url": "/blog/a-share-clustering/"
+  },
+  {
+    "title": "A股大盘可视化",
+    "date": "2026-12-08",
+    "author": "Apogee",
+    "lang": "zh",
+    "section": "blog",
+    "slug": "a-share-clustering",
+    "image": "/zh/blog/a-share-clustering/assets/a_share_pool_a_x_price.png",
+    "description": "对于 A 股市场包括日线在内的各项指标，我们将其作为一个数据挖掘任务来看待，采用了各种清洗、预处理、降维、可视化的工作，进行各个股票之间相似度比较和聚类的操作，得到了一些有趣的结论。",
+    "counterpart": "/blog/a-share-clustering/",
+    "url": "/zh/blog/a-share-clustering/"
   },
   {
     "title": "The Sparser, the Smarter",
@@ -212,7 +212,7 @@
     "slug": "blindtest",
     "url": "/blog/blindtest/",
     "image": "/assets/blindtest/figure-01.png",
-    "description": "<div class=\"post-body\">",
+    "description": "BlindTest evaluates low-level perceptual blind spots in VLMs across seven basic visual tasks, finding Claude 3.5 Sonnet reaches only 77.84% despite visual encoders capturing the needed features.",
     "counterpart": "/zh/blog/blindtest/"
   },
   {
@@ -224,7 +224,7 @@
     "slug": "blindtest",
     "url": "/zh/blog/blindtest/",
     "image": "/assets/blindtest/figure-01.png",
-    "description": "<div class=\"post-body\">",
+    "description": "BlindTest 用七项基础视觉几何任务评测 VLM 的低层感知盲点：当时最强的 Claude 3.5 Sonnet 仅得 77.84%，线性探针表明视觉特征已编码却未转化为正确语言回答。",
     "counterpart": "/blog/blindtest/"
   },
   {
@@ -236,7 +236,7 @@
     "slug": "pixelbench",
     "url": "/blog/pixelbench/",
     "image": "/assets/pixelbench/figure-01.png",
-    "description": "<div class=\"post-body\">",
+    "description": "PixelBench evaluates language models' ability to generate and understand pixel images through text using a palette and pixel-index grid, and proposes Pixel Reconstruction Tuning (PRT).",
     "counterpart": "/zh/blog/pixelbench/"
   },
   {
@@ -248,7 +248,7 @@
     "slug": "pixelbench",
     "url": "/zh/blog/pixelbench/",
     "image": "/assets/pixelbench/figure-01.png",
-    "description": "<div class=\"post-body\">",
+    "description": "PixelBench 用“调色板 + 像素索引网格”评测语言模型通过纯文本生成和理解像素图的能力，并提出像素重建微调方法 PRT。",
     "counterpart": "/blog/pixelbench/"
   },
   {
@@ -260,7 +260,7 @@
     "slug": "wsp-1",
     "url": "/blog/wsp-1/",
     "image": "/assets/experiment-one/prompt-overview.png",
-    "description": "<div class=\"post-body\">",
+    "description": "Three independent repeats of WSP Experiment 1 with Astra and DeepSeek: Astra scores 100% at 1,730 output tokens per answer, while DeepSeek scores 58.3% at 68,342 tokens.",
     "counterpart": "/zh/blog/wsp-1/"
   },
   {
@@ -272,7 +272,7 @@
     "slug": "wsp-1",
     "url": "/zh/blog/wsp-1/",
     "image": "/assets/experiment-one/prompt-overview.png",
-    "description": "<div class=\"post-body\">",
+    "description": "用 Astra 和 DeepSeek 跑了 3 次 WSP 实验一并拆解其权重识别过程：Astra 稳定 100% 识别且仅需 1,730 tokens，DeepSeek 准确率 58.3% 而开销约 39.5 倍。",
     "counterpart": "/blog/wsp-1/"
   }
 ]

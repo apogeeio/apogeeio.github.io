@@ -296,10 +296,11 @@ function photo(parent,key,label){
   return im;
 }
 const engines=['blender','ue'],names={blender:'Blender',ue:'UE5'};
-function controls(parent,labels,change){
-  const row=add(parent,'div',null,'controls');
+function controls(parent,labels,change,cls='controls',btnCls=''){
+  const row=add(parent,'div',null,cls);
   const buttons=labels.map((label,i)=>{
-    const b=add(row,'button',label);
+    const b=add(row,'button',label,btnCls||null);
+    b.type='button';
     b.onclick=()=>select(i);
     return b;
   });
@@ -335,7 +336,7 @@ let station='F01',engine='blender',yaw,pitch,hfov=75,texture,generation=0;
 const tools=add(roam,'div',null,'panorama-tools');
 const heights=[0,16,32,64];
 function choices(label,labels,change){
-  const choose=controls(tools,labels,change);
+  const choose=controls(tools,labels,change,'ew-pills','ew-pill');
   const group=tools.lastElementChild;
   group.setAttribute('role','group');
   group.setAttribute('aria-label',label);
@@ -365,7 +366,7 @@ const svg=document.createElementNS(ns,'svg'), sector=document.createElementNS(ns
 map.append(svg);
 svg.append(sector);
 sector.id='map-fov';
-sector.setAttribute('fill','#448aff88');
+sector.setAttribute('fill','rgba(255, 99, 31, 0.36)');
 sector.setAttribute('stroke','white');
 const pins={};
 const canvas=add(group,'canvas');

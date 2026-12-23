@@ -12,6 +12,7 @@
   <script type="application/json" id="post-meta">{"title": "关于位置编码：它们都有哪些？都有什么作用？", "date": "2026-11-20", "author": "Apogee", "lang": "zh", "section": "blog", "slug": "positional-encoding", "url": "/zh/blog/positional-encoding/", "image": "/zh/blog/positional-encoding/assets/sin-cos-wave.png", "description": "对于某个 token 序列，不管是文本序列（1D）、图片块序列（2D），还是视频帧序列（3D），在 tokenize 的过程中都是无视位置的。这就意味着像“今天是个大晴天啊”这样的序列，两个“天”对应的 token 会一模一样。如果直接将这些 tokens 输入给模型，模型将无法感知序列中的任何顺序关系——包括文字在句子前段还是后端、物体在图片中心还是四周、", "counterpart": "/blog/positional-encoding/"}</script>
   <link rel="stylesheet" href="/assets/vendor/photoswipe/5.4.4/photoswipe.css">
   <link rel="stylesheet" href="/assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/assets/pe-interactive.css?v=2">
   <script defer src="/assets/vendor/katex/katex.min.js"></script>
   <script defer src="/assets/vendor/katex/contrib/auto-render.min.js"></script>
 </head>
@@ -26,10 +27,7 @@
     </nav>
 
     <header class="ew-head">
-      <div class="ew-eyebrow">
-        <span>2026-11-20 · Apogee</span>
-        <div class="ew-lang" role="group" aria-label="Language"><a href="/zh/blog/positional-encoding/" aria-current="page">中文</a><a href="/blog/positional-encoding/" lang="en">EN</a></div>
-      </div>
+      <div class="ew-eyebrow"><time datetime="2026-11-20">2026-11-20</time></div>
       <h1>关于位置编码：它们都有哪些？都有什么作用？</h1>
     </header>
 

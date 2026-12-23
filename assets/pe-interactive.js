@@ -24,12 +24,12 @@ function prepare(figure, formula, terms, labels, chartLabel) {
     <div class="pe-formula">${formula}</div>
     <p class="pe-say" aria-live="polite"></p>
     <div class="pe-controls"></div>
-    <dl class="pe-metrics">${labels.map(text => `<div><dt>${text}</dt><dd></dd></div>`).join('')}</dl>
     <div class="pe-chart">
       <svg class="pe-svg-interactive" viewBox="0 0 760 240" role="img" tabindex="0"></svg>
       <div class="pe-tooltip" hidden></div>
     </div>
-    <div class="pe-legend"></div>`);
+    <div class="pe-legend"></div>
+    <dl class="pe-metrics">${labels.map(text => `<div><dt>${text}</dt><dd></dd></div>`).join('')}</dl>`);
 
   const buttons = Array.from(figure.querySelectorAll('[data-token]'));
   const explanation = figure.querySelector('.pe-say');
@@ -63,6 +63,21 @@ function range(parent, name, { min, max, step = 1, value }, update) {
     field.querySelector('output').value = number.format(input.valueAsNumber);
     update(input.valueAsNumber);
   });
+}
+
+function toggle(parent, labelText, active, update) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'ew-toggle';
+  button.textContent = labelText;
+  button.setAttribute('aria-pressed', String(active));
+  button.addEventListener('click', () => {
+    active = !active;
+    button.setAttribute('aria-pressed', String(active));
+    update(active);
+  });
+  parent.append(button);
+  return button;
 }
 
 function pills(parent, name, options, selected, update, { preview = false, className = '' } = {}) {
@@ -213,20 +228,26 @@ function sinusoidal(figure, t) {
   const max = 192;
   const shift = 32;
 
-  range(ui.controls, 'pos_ref', { min: 0, max: 127, value: reference }, value => {
+  const rangeGrid = document.createElement('div');
+  rangeGrid.className = 'pe-range-grid';
+  ui.controls.append(rangeGrid);
+  range(rangeGrid, 'pos_ref', { min: 0, max: 127, value: reference }, value => {
     reference = value;
     if (!hasInspected) hovered = value;
     render();
   });
-  range(ui.controls, 'd_model', { min: 16, max: 256, step: 16, value: dimensions }, value => {
+  range(rangeGrid, 'd_model', { min: 16, max: 256, step: 16, value: dimensions }, value => {
     dimensions = value;
     render();
   });
+  const overlayRow = document.createElement('div');
+  overlayRow.className = 'pe-control-row';
   const overlayText = t('Shift Overlay', '平移对比');
-  pills(ui.controls, overlayText, [overlayText], -1, value => {
-    overlay = value === 0;
+  toggle(overlayRow, overlayText, overlay, value => {
+    overlay = value;
     render();
   });
+  ui.controls.append(overlayRow);
 
   function render() {
     const small = compact.matches;
@@ -423,26 +444,35 @@ function rope(figure, t) {
   let method = 0;
   let scale = 8;
 
-  pills(ui.controls, t('Scaling method', '缩放方案'), methods, method, value => {
+  const methodRow = document.createElement('div');
+  methodRow.className = 'pe-control-row';
+  const methodLabel = document.createElement('span');
+  methodLabel.className = 'pe-control-label';
+  methodLabel.textContent = t('Method', '缩放方案');
+  methodRow.append(methodLabel);
+  pills(methodRow, methodLabel.textContent, methods, method, value => {
     method = value;
     render();
   });
-  range(ui.controls, t('Relative distance Δ', '相对距离 Δ'), { min: 0, max: 32768, value: distance }, value => {
-    distance = value;
-    render();
-  });
+  ui.controls.append(methodRow);
   const scaleRow = document.createElement('div');
   scaleRow.className = 'pe-control-row';
   const scaleLabel = document.createElement('span');
-  scaleLabel.textContent = t('Extension factor s', '扩展倍数 s');
+  scaleLabel.className = 'pe-control-label';
+  scaleLabel.textContent = t('Extension s', '扩展倍数 s');
   scaleRow.append(scaleLabel);
   pills(scaleRow, scaleLabel.textContent, scales.map(s => `${s}×`), 2, value => {
     scale = scales[value];
     render();
   });
   const scaleValue = document.createElement('span');
+  scaleValue.className = 'pe-scale-val';
   scaleRow.append(scaleValue);
   ui.controls.append(scaleRow);
+  range(ui.controls, t('Relative distance Δ', '相对距离 Δ'), { min: 0, max: 32768, value: distance }, value => {
+    distance = value;
+    render();
+  });
 
   function render() {
     const channels = ropeFrequencies(method, scale);

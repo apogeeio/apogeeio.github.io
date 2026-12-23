@@ -2,6 +2,7 @@
   max-width: 760px;
   min-width: 0;
   font-variant-numeric: tabular-nums;
+  container-type: inline-size;
 }
 
 .pe-viz :is(button, input) {
@@ -12,8 +13,8 @@
 .pe-viz button:focus-visible,
 .pe-viz input:focus-visible,
 .pe-chart svg:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline: 2px solid var(--ew-la-orange, #FF631F);
+  outline-offset: 2px;
 }
 
 .pe-formula {
@@ -71,9 +72,9 @@
 
 .pe-viz .pe-say {
   min-height: 1.55em;
-  margin: 10px 0 22px;
+  margin: 10px 0 18px;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.55;
   text-align: center;
 }
@@ -85,93 +86,139 @@
 .pe-controls {
   display: grid;
   gap: 10px;
-  margin-bottom: 17px;
+  margin-bottom: 14px;
   color: var(--ink-3);
-  font-size: 14px;
+  font-size: 13px;
+}
+
+.pe-range-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 22px;
 }
 
 .pe-range {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  font-family: var(--ew-font-mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
 }
 
 .pe-range input {
   width: 100%;
   min-width: 0;
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--ew-la-orange, #FF631F);
   cursor: pointer;
 }
 
 .pe-range output {
-  min-width: 5ch;
+  min-width: 4.5ch;
   color: var(--ink);
   font-weight: 600;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .pe-control-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 10px;
 }
 
+.pe-control-label {
+  font-family: var(--ew-font-mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  min-width: 72px;
+  white-space: nowrap;
+}
+
+.pe-scale-val {
+  font-family: var(--ew-font-mono);
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-left: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Compact recessed capsule matching .ew-pills */
 .pe-pills {
   display: inline-flex;
   flex-wrap: wrap;
   justify-self: start;
+  align-items: center;
   gap: 2px;
   width: fit-content;
   max-width: 100%;
-  border-radius: 50px;
-  background: var(--paper-3);
-  padding: 3px;
+  border-radius: 999px;
+  background: var(--ew-paper-3, #F3EFEA);
+  padding: 2.5px;
 }
 
 .pe-pills button {
-  padding: 3px 12px;
+  padding: 3.5px 10px;
   border: 0;
-  border-radius: 50px;
+  border-radius: 999px;
   background: transparent;
   color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.pe-pills button:hover:not([aria-pressed="true"]) {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.55);
 }
 
 .pe-pills button[aria-pressed="true"] {
-  background: var(--mint);
-  color: var(--mint-ink);
+  background: var(--ew-paper, #FFFFFF);
+  color: var(--ew-accent, #D4470C);
   font-weight: 600;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.08), 0 0 0 1px rgba(28, 25, 23, 0.06);
 }
 
+/* Flush borderless pale-fill property block with container queries */
 .pe-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0 0 14px;
+  gap: 10px 16px;
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ew-paper-2, #FAF8F5);
 }
 
 .pe-metrics > div {
-  border-top: 1px solid var(--rule);
-  padding-top: 8px;
+  border-top: 0;
+  padding-top: 0;
+  min-width: 0;
 }
 
 .pe-metrics dt {
   color: var(--ink-3);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 1.4;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 .pe-metrics dd {
   margin: 3px 0 0;
   color: var(--ink);
-  font-size: 20px;
-  font-weight: 650;
-  line-height: 1.25;
+  font-family: var(--ew-font-mono);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
 }
 
 .pe-chart {
@@ -240,17 +287,11 @@
   border: 1px solid var(--rule-2);
   border-radius: 8px;
   background: var(--paper);
-  box-shadow: 0 6px 18px rgba(32, 33, 36, 0.14);
+  box-shadow: 0 6px 18px rgba(28, 25, 23, 0.12);
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.5;
   pointer-events: none;
-}
-
-.quarto-dark .pe-tooltip {
-  background: var(--paper-2);
-  border-color: var(--rule);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
 }
 
 .pe-tooltip strong {
@@ -264,7 +305,7 @@
   gap: 4px 16px;
   padding-top: 8px;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.4;
 }
 
@@ -288,15 +329,38 @@
   border-top-style: dashed;
 }
 
-@media (max-width: 600px) {
-  .pe-formula { font-size: 19px; }
-  .pe-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pe-chart text { font-size: 24px; }
-  .pe-chart .pe-svg-title { font-size: 27px; }
-  .pe-pills button { padding-inline: 9px; }
+@container (max-width: 580px) {
+  .pe-range-grid {
+    grid-template-columns: 1fr;
+  }
+  .pe-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px 14px;
+  }
+  .pe-pills button {
+    padding-inline: 9px;
+  }
   .pe-pills.pe-head-pills {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-radius: 16px;
+    width: 100%;
+    border-radius: 11px;
+    padding: 3px;
   }
+  .pe-pills.pe-head-pills button {
+    border-radius: 8px;
+    padding: 5.5px 6px;
+  }
+}
+
+@container (max-width: 320px) {
+  .pe-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .pe-formula { font-size: 19px; }
+  .pe-chart text { font-size: 24px; }
+  .pe-chart .pe-svg-title { font-size: 27px; }
 }

@@ -339,11 +339,13 @@ def rebuild_indexes() -> int:
         rest_b = blogs[3:]
         side_html = "\n".join(
             f"""          <article class="ew-bento-card">
-            <a class="ew-bento-media" href="{b['url']}" aria-hidden="true" tabindex="-1">
-              <img src="{b['image']}" alt="" loading="lazy">
+            <a class="ew-bento-card-link" href="{b['url']}">
+              <div class="ew-bento-media">
+                <img src="{b['image']}" alt="" loading="lazy">
+              </div>
+              <time class="ew-bento-meta">{b['date']}</time>
+              <h3 class="ew-bento-title">{html_mod.escape(b['title'])}</h3>
             </a>
-            <time class="ew-bento-meta">{b['date']}</time>
-            <h3 class="ew-bento-title"><a href="{b['url']}">{html_mod.escape(b['title'])}</a></h3>
           </article>"""
             for b in side_b
         )
@@ -375,12 +377,14 @@ def rebuild_indexes() -> int:
       </div>
       <div class="ew-bento">
         <article class="ew-bento-card ew-bento-main">
-          <a class="ew-bento-media" href="{main_b['url']}" aria-hidden="true" tabindex="-1">
-            <img src="{main_b['image']}" alt="" loading="eager">
+          <a class="ew-bento-card-link" href="{main_b['url']}">
+            <div class="ew-bento-media">
+              <img src="{main_b['image']}" alt="" loading="eager">
+            </div>
+            <time class="ew-bento-meta">{main_b['date']}</time>
+            <h3 class="ew-bento-title">{html_mod.escape(main_b['title'])}</h3>
+            <p class="ew-bento-desc">{html_mod.escape(main_b.get('description', ''))}</p>
           </a>
-          <time class="ew-bento-meta">{main_b['date']}</time>
-          <h3 class="ew-bento-title"><a href="{main_b['url']}">{html_mod.escape(main_b['title'])}</a></h3>
-          <p class="ew-bento-desc">{html_mod.escape(main_b.get('description', ''))}</p>
         </article>
         <div class="ew-bento-side">
 {side_html}
@@ -495,18 +499,6 @@ def cmd_create(args: argparse.Namespace) -> int:
         title = (args.title_zh if lang == "zh" else args.title_en) or slug
         url_path = f"/zh/{section}/{slug}/" if lang == "zh" else f"/{section}/{slug}/"
         counterpart = (f"/{section}/{slug}/" if lang == "zh" else f"/zh/{section}/{slug}/") if is_bilingual else (f"/{section}/" if lang == "zh" else f"/zh/{section}/")
-        lang_pill = ""
-        if is_bilingual:
-            zh_url = f"/zh/{section}/{slug}/"
-            en_url = f"/{section}/{slug}/"
-            zh_attr = ' aria-current="page"' if lang == "zh" else ' lang="zh"'
-            en_attr = ' aria-current="page"' if lang == "en" else ' lang="en"'
-            lang_pill = (
-                '<div class="ew-lang" role="group" aria-label="Language">'
-                f'<a href="{zh_url}"{zh_attr}>中文</a>'
-                f'<a href="{en_url}"{en_attr}>EN</a>'
-                "</div>"
-            )
         meta = {
             "title": title,
             "date": post_date,
@@ -525,7 +517,6 @@ def cmd_create(args: argparse.Namespace) -> int:
             .replace("__DATE__", post_date)
             .replace("__DESCRIPTION__", "")
             .replace("__COUNTERPART__", counterpart)
-            .replace("__LANG_PILL__", lang_pill)
             .replace("__META_JSON__", json.dumps(meta, ensure_ascii=False))
         )
         targets.append((dest_dir, dest_file, rendered))
