@@ -130,6 +130,43 @@
   border-bottom-color: var(--ew-la-orange);
 }
 
+/* Article header reading counter (Busuanzi) */
+.ew-eyebrow .ew-reading-count {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ew-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.ew-eyebrow .ew-reading-count::before {
+  content: "·";
+  margin-right: 10px;
+  opacity: 0.55;
+}
+.ew-eyebrow .ew-reading-count svg {
+  vertical-align: -2px;
+  margin-right: 4px;
+  opacity: 0.8;
+}
+
+/* Footer traffic counters (Busuanzi) */
+.ew-foot-meta {
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.ew-foot-traffic {
+  font-size: 13.5px;
+  color: var(--ew-deep-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ew-foot-traffic:not(:has(> span:not([style*="none"]))) {
+  display: none;
+}
+.ew-foot-traffic > span + span::before {
+  content: "·";
+  margin: 0 0.55rem;
+  opacity: 0.65;
+}
+
 /* ---------- Wide Listing Container (Home / Blog / Note) ---------- */
 .ew-page-wide {
   max-width: var(--ew-max);

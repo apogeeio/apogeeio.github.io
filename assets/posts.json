@@ -1,5 +1,29 @@
 [
   {
+    "title": "Where Do We Go From Here?",
+    "date": "2026-12-22",
+    "author": "Apogee",
+    "lang": "en",
+    "section": "note",
+    "slug": "where-do-we-go",
+    "url": "/note/where-do-we-go/",
+    "image": "",
+    "description": "Everything will be over soon—whatever \"everything\" means, and in whatever sense it ends. The breakthroughs, upheavals, collapses, and chaos of the past few years are merely the growing pains of a transition. We are about to step into a brand-new era, for better or for worse.",
+    "counterpart": "/zh/note/where-do-we-go/"
+  },
+  {
+    "title": "未来何去何从？",
+    "date": "2026-12-22",
+    "author": "Apogee",
+    "lang": "zh",
+    "section": "note",
+    "slug": "where-do-we-go",
+    "url": "/zh/note/where-do-we-go/",
+    "image": "",
+    "description": "一切很快就会结束了，不管是何种语境下的一切和何种语境下的结束。最近几年的突破、变动、崩溃和混乱都是阶段性的过渡阵痛期。我们即将迎来一个崭新的时代，不论是好是坏。",
+    "counterpart": "/note/where-do-we-go/"
+  },
+  {
     "title": "Stage 0: Optimizing Slay the Spire 2 AI Infra",
     "date": "2026-12-16",
     "author": "Apogee",
@@ -48,6 +72,18 @@
     "counterpart": "/blog/nanshan-campus/"
   },
   {
+    "title": "Slay the Spire 2 AI Rankings Are In (SpireNet v2.2)",
+    "date": "2026-12-10",
+    "author": "Apogee",
+    "lang": "en",
+    "section": "blog",
+    "slug": "sts2-ai",
+    "url": "/blog/sts2-ai/",
+    "image": "/zh/blog/sts2-ai/assets/fig1_sota_repro.png",
+    "description": "Slay the Spire 2 AI rankings are in: Defect tops the charts, soaring high and wide; Silent plays the longest grind, blocking turn by turn (❌). In short: we reproduced SpireNet v2.2 (the SOTA open-source model powering SpireAdvisor, 91.8% A10 macro win rate across all six characters) and fixed a silent CUDA Graph bug in the capture pipeline for a 5.6× inference speedup (~907 games/hr).",
+    "counterpart": "/zh/blog/sts2-ai/"
+  },
+  {
     "title": "尖塔AI，的排名，刚刚已确定",
     "date": "2026-12-10",
     "author": "Apogee",
@@ -57,7 +93,7 @@
     "url": "/zh/blog/sts2-ai/",
     "image": "/zh/blog/sts2-ai/assets/fig1_sota_repro.png",
     "description": "尖塔AI，的排名，刚刚已确定；胜率高是，故障机，上天又入地；最长线是，绿色龟，防防又御御（❌）总而言之：我们复现了《杀戮尖塔 2》当前 SOTA 开源模型 SpireNet v2.2（热门 Mod SpireAdvisor 的底层模型，A10 六角色宏均胜率 91.8%），并顺带修复了采集管线中的一个推理 bug，将单机推理吞吐提升 5.6×、稳态采样速率推至约 900 局/小时。",
-    "counterpart": "/blog/"
+    "counterpart": "/blog/sts2-ai/"
   },
   {
     "title": "A-Share Market Visualization",
