@@ -61,13 +61,48 @@ if (document.getElementById('post-meta') && eyebrow && !document.getElementById(
   eyebrow.append(counter);
 }
 
+const isLocalhost = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const params = new URLSearchParams(location.search);
+const notrackParam = params.get('notrack');
+if (notrackParam === '1' || notrackParam === '0') {
+  const disabled = notrackParam === '1';
+  try {
+    if (disabled) localStorage.setItem('umami.disabled', '1');
+    else localStorage.removeItem('umami.disabled');
+  } catch (_) {}
+  params.delete('notrack');
+  const cleanUrl = location.pathname + (params.toString() ? `?${params}` : '') + location.hash;
+  history.replaceState(null, '', cleanUrl);
+  const toast = document.createElement('div');
+  toast.textContent = disabled
+    ? (isZh ? '已屏蔽本浏览器统计（Umami）' : 'Excluded this browser from Umami analytics')
+    : (isZh ? '已恢复本浏览器统计（Umami）' : 'Re-enabled Umami analytics for this browser');
+  toast.style.cssText =
+    'position:fixed;bottom:20px;right:20px;z-index:9999;padding:8px 14px;border-radius:999px;' +
+    'background:#1C1917;color:#FAF8F5;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,0.18);';
+  document.body.append(toast);
+  setTimeout(() => toast.remove(), 3500);
+}
+let umamiDisabled = false;
+try { umamiDisabled = localStorage.getItem('umami.disabled') === '1'; } catch (_) {}
+
 // Load Busuanzi after counter containers exist in DOM
-if (!document.querySelector('script[data-busuanzi]')) {
+if (!isLocalhost && !document.querySelector('script[data-busuanzi]')) {
   const bsz = document.createElement('script');
   bsz.src = 'https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js';
   bsz.async = true;
   bsz.setAttribute('data-busuanzi', 'true');
   document.head.appendChild(bsz);
+}
+
+// Load Umami Cloud analytics (skips localhost and opted-out browsers)
+if (!isLocalhost && !umamiDisabled && !document.querySelector('script[data-website-id]')) {
+  const umami = document.createElement('script');
+  umami.src = 'https://cloud.umami.is/script.js';
+  umami.defer = true;
+  umami.setAttribute('data-website-id', 'd7dccdfa-a3c3-42b9-b7b3-fef06c96e82f');
+  umami.setAttribute('data-domains', 'apogeeio.github.io');
+  document.head.appendChild(umami);
 }
 
 // Inject unified language switch capsule into the fixed top-right nav slot
